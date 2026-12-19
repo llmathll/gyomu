@@ -407,7 +407,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '32차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '33차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
@@ -1306,7 +1306,7 @@ function setRoom(r) {
     const why = window.HR_ERR || (window.JS_ERRS || []).slice(-2).join(' / ') || '이유 모름: Homeroom이 화면에 붙지 않음';
     toast('우리반 화면을 불러오지 못했어요<br><small>' + esc(why) + '</small>', [], 10000);
   }
-  if (r !== 'hr' && window.HR && window.HR.leave) window.HR.leave();   // 20차: 우리반을 떠나면 연락처·상담 바로 잠금
+  if (r !== 'hr' && window.HR && window.HR.leave) window.HR.leave();   // 20차: 우리반을 떠날 때 덜 보낸 제출물 체크 보내기 (33차: 잠금 없음)
   ROOM = r;
   document.documentElement.dataset.room = r;   // 23차: 방마다 버튼·글씨 색(--accent·--방색)을 바꿈
   try { localStorage.setItem(RKEY, r); } catch (e) {}
