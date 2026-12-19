@@ -1,0 +1,3109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 밝은·어두운 화면을 앱이 직접 준비함 → 브라우저가 색을 제멋대로 어둡게 바꾸지 않게 -->
+<meta name="color-scheme" content="light dark">
+<!-- 27차: 홈 화면 앱(PWA) 설정 — 이름·아이콘·주소창 없는 전체 화면 -->
+<title>교무수첩</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d20" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+  // 18차: 화면 코드에 오류가 나면 내용을 적어 두었다가 알림에 보여 줌(휴대폰에서도 원인을 볼 수 있게)
+  window.JS_ERRS = [];
+  window.addEventListener('error', e => { window.JS_ERRS.push((e.message || '오류') + ' · ' + (e.lineno || '?') + '줄'); });
+</script>
+<!--
+  교무수첩 — 수업 방 화면 (Index.html) · 18차 (맨 위 [수업][우리반] 방 전환 줄, 마지막에 쓴 방으로 열림. 우리반 방 화면은 Homeroom.html — 서버가 body 안의 HOMEROOM 표시 자리에 끼워 넣음. 17차: 날짜별 '결과만' 기본, 교시 묶음마다 '나이스 모두' 버튼으로 결과 나이스 체크를 한 번에. 16차: 반 타원 '2-11 확통', 수업 줄에 '확통 · 23명 · 2-7', 비고 '전출' 학생 제외는 서버에서, 날짜별 기록은 늦은 교시가 위로. 15차: '학생별' 탭: 반 학생의 발표·칭찬·메모 횟수와 전체 내용, 반 고르기 패널 맨 아래 버전 표시, 날짜별 수업 상자에 '일정 확인' 시각. 14차: 위 줄에 '출결 확인' 버튼. 13차: 알림을 엄지 닿는 화면 가운데로. 12차: 날짜별 위 줄 넘침·바탕 끊김·‹ › 크기, 저장본 동기화·오프라인 재시도·지우기 경합 수정)
+  휴대폰 브라우저 안에서 실행됩니다. 위쪽 <style>은 모양, 아래쪽 <script>는 동작입니다.
+  시트를 읽고 쓰는 일은 직접 하지 못하고, 반드시 run('Code.gs의 함수이름', ...)으로 서버에 부탁합니다.
+-->
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#6b7280; --line:#e5e2dc; --accent:#3F6F8F;
+    --soft:#eceae5; --on:#fff; --phbg:#e9e6e0; --sheet:#fff;
+    /* 유형별 색 — 날짜별 화면과 학생 칸에서 같은 색을 씁니다 */
+    /* 빨강 없이 두 색 계열(시안 C). --결과진함은 경고 글씨·띠용 */
+    --결과:#B5763A; --메모:#8C7B6B;     /* 윗줄: 갈색 계열 */
+    --발표:#3F6F8F; --칭찬:#5B8A86;     /* 아랫줄: 푸른 계열 */
+    --결과진함:#7E4F22; --결과옅음:#F8F0E6; --결과테:#E6D2BA;
+    /* 23차: 방 색. 수업 방 = 푸른색(발표), 우리반 방 = 갈색(메모). --accent는 글씨용, --방색은 채우는 버튼용 */
+    --방색:var(--발표); --발표테:#BCD0DE;
+  }
+  html[data-room="hr"]{--accent:#6E5E50; --방색:var(--메모)}
+  /* 어두운 모드(휴대폰·브라우저 설정이 어두울 때). 유형 4색은 밝은 모드와 똑같이 씀 */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c1d20; --card:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
+      --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet:#33363b;
+      --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
+    }
+    html[data-room="hr"]{--accent:#C4B19E}
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* 바탕색은 html 한 곳에만 칠함. body에도 칠하면 삼성 인터넷 어두운 모드가 둘을 서로 다른 색으로 바꿔서,
+     내용이 끝나는 곳(body 끝)에서 바탕이 어중간하게 끊겨 보였음 */
+  html{background:var(--bg)}
+  body{background:transparent;min-height:100vh}
+  html,body{margin:0;color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  /* 스크롤 막대 숨기기 (스크롤은 그대로 됨) */
+  html,body,.sheet{scrollbar-width:none;-ms-overflow-style:none}
+  /* 앱 안에서 끝까지 내린 뒤 더 내려도 바깥(구글 사이트)이 같이 밀리지 않게 */
+  html,body,.sheet{overscroll-behavior:contain}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
+
+  /* 18차: 맨 위 방 전환 줄 [수업][우리반] — 얇게(30px). 고른 방은 바탕을 한 단계 밝게 */
+  .rooms{display:flex;gap:4px;padding:4px 3px 2px}
+  .rooms button{flex:1;height:30px;border-radius:8px;font-size:14px;font-weight:700;color:var(--sub)}
+  .rooms button.on{background:var(--soft);color:var(--ink)}
+  /* 22차: 고른 방은 대표색으로 (수업=푸른 청록, 우리반=갈색), 아래 탭 밑줄도 같은 색 */
+  .rooms button.on[data-room="class"]{background:var(--발표);color:#fff}
+  .rooms button.on[data-room="hr"]{background:var(--메모);color:#fff}
+
+  /* 맨 위 탭 */
+  .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+  .tabs{display:flex}
+  .tabs button{flex:1;padding:3px 0 7px;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+  #roomClass .tabs button.on{border-bottom-color:var(--발표)}
+  #roomHr .tabs button.on{border-bottom-color:var(--메모)}
+  .bar{display:flex;gap:8px;padding:8px 3px;align-items:center}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-weight:600;white-space:nowrap}
+  .chip small{font-weight:400;color:var(--sub);margin-left:4px}
+  .grow{flex:1}
+  .lesson{padding:0 6px 8px;font-size:14px;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lesson.none{color:var(--sub);font-weight:400}
+  .icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:17px}
+  /* 수업 기록 화면 위 줄: '교시'·'반' 타원과 새로고침 원을 같은 높이(38px)로. ↻ 글씨 크기는 그대로 */
+  #barRec .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden}
+  #barRec .icon{width:38px;height:38px;font-size:21px;line-height:1}
+  /* 출결 확인 버튼(14차): 확인 전은 테두리만, 확인되면 채움. 23차: 갈색 → 수업 방 색(푸른색) */
+  #barRec #attChip{flex:none;font-size:14px;padding:0 10px;color:var(--accent);border-color:var(--발표테)}
+  #barRec #attChip.done{background:var(--발표);border-color:var(--발표);color:#fff}
+  #barRec #attChip.ask{background:var(--card);color:var(--accent);border-color:var(--발표)}
+  #barRec .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+
+  /* 학생 격자 */
+  /* 휴대폰은 한 줄에 3명(얼굴이 잘 보이게), 넓은 화면은 5~6명 */
+  /* 사진 사이 간격은 좁게, 좌우 여백 0 (구글 사이트 자체 여백이 있으므로).
+     아래 80px: 사이트 상자가 화면보다 길 때 마지막 줄이 가리지 않게 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 0 80px}
+  @media (min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
+  @media (min-width:900px){.grid{grid-template-columns:repeat(6,1fr)}}
+  .st{position:relative;background:var(--card);border-radius:8px;padding:2px 2px 5px;text-align:center;border:1px solid var(--line)}
+  .st:active{transform:scale(.97)}
+  .ph{width:100%;aspect-ratio:3/4;border-radius:6px;background:var(--phbg) center/cover no-repeat}
+  .st .nm{font-size:15px;margin-top:4px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st .nm small{font-size:12px;font-weight:600;color:var(--sub);margin-right:3px}
+  .st.out .ph{filter:grayscale(1) opacity(.45)}
+  .flag{position:absolute;top:4px;left:4px;right:4px;color:#fff;font-size:12px;font-weight:700;border-radius:5px;padding:2px 0}
+  .dots{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}
+  .dot{min-width:20px;height:20px;border-radius:10px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px}
+
+  /* 아래에서 올라오는 패널 */
+  .dim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:16px 16px 0 0;
+    padding:14px 14px calc(64px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;
+    transform:translateY(105%);transition:transform .18s ease-out}
+  .sheet.open{transform:none}
+  /* 패널 경계: 선 대신 패널 바탕을 뒤 화면보다 한 단계 밝게 */
+  .sheet{background:var(--sheet)}
+  /* 학생 패널: 위(사진·이름·유형 버튼)는 움직이지 않고, 아래 목록(.sbody)만 스크롤 */
+  .sheet.stu{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  .sheet.stu .who{flex:none;touch-action:none;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .sheet.stu .sbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+    margin:0 -14px;padding:0 14px calc(64px + env(safe-area-inset-bottom));scrollbar-width:none}
+  .sheet.stu .sbody::-webkit-scrollbar{display:none}
+  .dim{touch-action:none}
+  body.locked{overflow:hidden}
+  /* 학생 패널: 왼쪽 큰 사진, 오른쪽 위 학번·이름, 그 아래 유형 버튼 2×2 */
+  .who{display:flex;gap:14px;align-items:stretch}
+  .who .ph{width:40%;max-width:170px;flex:none;align-self:flex-start}
+  .who .side{flex:1;min-width:0;display:flex;flex-direction:column}
+  .who .nmL{font-size:21px;font-weight:800;line-height:1.25}
+  .who .nmL small{font-size:15px;font-weight:600;color:var(--sub);margin-right:6px}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:12px}
+  .types button{min-height:46px;border-radius:10px;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px}
+  .mini{font-size:13px;color:var(--sub);margin-top:10px}
+  .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  /* 오늘 기록 칩 = 버튼 두 개(내용 | ✕). 위 유형 버튼과 같은 '버튼'이라 어두운 모드에서도 같은 색으로 보임 */
+  .tag{display:inline-flex;align-items:stretch}
+  .tag button{color:#fff;font-size:13px;font-weight:600;min-height:36px}
+  .tag .tb{border-radius:18px 0 0 18px;padding:0 8px 0 12px;text-align:left}
+  .tag .x{border-radius:0 18px 18px 0;min-width:40px;padding:0 10px;border-left:1px solid rgba(255,255,255,.35)}
+  .tag .x.ask{background:#fff !important;color:#7E4F22}
+  .cnt{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+  .cnt span b{font-size:15px}
+
+  /* 반·교시 고르기 목록 */
+  .pick button{display:block;width:100%;text-align:left;padding:13px 6px;border-bottom:1px solid var(--line)}
+  .pick button.on{color:var(--accent);font-weight:700}
+  .pick h4{margin:14px 0 4px;color:var(--sub);font-size:13px}
+  .periods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+  .periods button{padding:12px 0;border:1px solid var(--line);border-radius:10px}
+  .periods button.on{background:var(--방색);color:#fff;border-color:var(--방색)}   /* 23차: 초록 → 방 색 */
+
+  /* 저장 알림 */
+  /* 알림은 '처음 화면의 사진 둘째 줄(4·5·6번) 바로 아래' 높이에 띄움.
+     - 아래 끝에 두면: 구글 사이트 상자가 휴대폰 화면보다 길어 앱 바닥이 화면 밖 → 반쯤 잘렸었음
+     - 맨 위에 두면: 엄지가 닿기 어려움
+     위 고정 줄에서 사진 두 줄만큼 내려온 자리라 상자 길이와 상관없이 늘 화면 안, 엄지도 닿음 */
+  .toast{position:fixed;left:10px;right:10px;top:8px;z-index:30;background:#22262b;color:#fff;
+    border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
+  /* 알림 글자 부분은 눌러도 아래 사진이 눌림(알림이 떠 있어도 다음 학생 바로 기록 가능). 버튼만 알림이 받음 */
+  .toast.show{opacity:1}
+  .toast.show button{pointer-events:auto}
+  .toast .grow{font-size:14px}
+  .toast button{color:#9fe0c8;font-weight:700;padding:10px 10px;min-height:40px}
+
+  /* 내용 입력 창 */
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
+  .row2{display:flex;gap:8px;margin-top:10px}
+  .btn{flex:1;padding:13px 0;border-radius:10px;font-weight:700;background:var(--soft)}
+  .btn.pri{background:var(--방색);color:#fff}   /* 23차: 초록 → 방 색(수업 푸른색, 우리반 갈색) */
+
+  /* 날짜별 화면 */
+  .lessons{margin:8px 3px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .lessons h5{margin:0 0 4px;font-size:12px;color:var(--sub)}
+  .lessons div{padding:3px 0}
+  .lessons .src{font-size:11px;color:var(--sub);font-weight:400}
+  /* 15차: 아침 예약 작업이 일정을 마지막으로 확인한 시각. 오늘 확인이 안 됐으면 갈색 글씨 */
+  .lessons .chk{font-size:12px;color:var(--sub);margin-top:4px;padding:0}
+  .lessons .chk.old{color:var(--결과진함);font-weight:600}
+  /* 15차 학생별 화면: 한 줄에 학생 한 명 (작은 사진 | 번호 이름 | 발표·칭찬·메모 횟수) */
+  #viewStu{padding-bottom:80px}
+  .stuSum{margin:8px 4px 6px;font-size:13px;color:var(--sub)}
+  .stuSum b{color:var(--결과진함);font-size:15px}
+  .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);
+    margin:0 0 5px;border-radius:10px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-left:4px solid var(--line)}
+  .srow.zero{border-left-color:var(--결과)}        /* 발표 0회: 왼쪽 갈색 띠 */
+  .srow .ph{width:38px;flex:none;border-radius:5px}
+  .srow .nm2{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .nm2 small{font-size:12px;color:var(--sub);margin-right:4px}
+  .srow .cs{flex:none;font-size:13px;color:var(--sub);white-space:nowrap}
+  .srow .cs b{font-size:15px;color:var(--ink);margin-left:2px}
+  .srow .cs b.z{color:var(--결과진함)}
+  #viewStu .list{margin:0 3px}
+  #barStu .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
+  #barStu .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+  #barStu .seg{flex:none;height:38px;align-items:stretch}
+  #barStu .seg button{padding:0 9px}
+  /* 학생 전체 기록 패널 */
+  .dhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+  .dhead .ph{width:56px;flex:none;border-radius:6px}
+  .dsec{margin:14px 0 4px;font-size:14px;font-weight:700}
+  .drow{display:block;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+  .drow small{color:var(--sub);margin-right:6px}
+  .drow i{color:var(--sub)}
+  .ver{font-size:12px;color:var(--sub);padding:16px 6px 4px}
+  .ver.old{color:var(--결과진함);font-weight:600}
+  .warn{margin:8px 3px 0;background:var(--결과옅음);border:1px solid var(--결과테);color:var(--결과진함);border-radius:10px;padding:10px 12px;font-size:14px}
+  .warn button{color:var(--결과진함);text-decoration:underline;margin-right:8px;padding:6px 2px}
+  .st .wait{position:absolute;bottom:30px;left:6px;right:6px;background:#7E4F22;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:2px 0}
+  #viewDay{padding-bottom:80px}
+  .grp{margin:12px 4px 4px;font-size:13px;color:var(--sub);font-weight:700}
+  /* 17차: 교시 묶음 제목 줄 오른쪽 '나이스 모두' 버튼 (출결 확인 버튼과 같은 갈색 계열) */
+  .grp.has{display:flex;align-items:center;gap:8px}
+  .grp.has span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grp .nall{flex:none;height:34px;padding:0 12px;border-radius:17px;font-size:13px;font-weight:700;
+    background:var(--card);border:1px solid var(--발표테);color:var(--accent)}   /* 23차: 갈색 → 푸른색 */
+  .grp .nall.done{background:var(--발표);border-color:var(--발표);color:#fff}
+  .grp .nall.ask{background:var(--card);border-color:var(--발표);color:var(--accent)}
+  .rec{display:flex;gap:10px;align-items:center;background:var(--card);margin:0 3px 6px;border-radius:10px;padding:7px 10px;border:1px solid var(--line)}
+  .rec .ph{width:38px;flex:none;border-radius:5px}
+  .rec .tx{flex:1;min-width:0}
+  .rec .tx div{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec.chk{padding:9px 10px}
+  .rec.chk .tx b{color:var(--결과진함)}
+  .rec .tt{flex:none;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px}
+  .nice{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--sub);gap:2px}
+  .nice{min-width:44px;min-height:44px;justify-content:center}
+  .nice input{width:26px;height:26px;accent-color:var(--accent)}
+  .seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
+  .seg button{padding:9px 10px;border-radius:7px;font-size:13px;white-space:nowrap}
+  .seg button.on{background:var(--on);font-weight:700}
+  .sync{font-size:12px;color:var(--sub);padding:2px 6px 4px}
+  .empty{text-align:center;color:var(--sub);padding:40px 0}
+  .load{text-align:center;color:var(--sub);padding:60px 16px;word-break:break-all}
+  /* 날짜별 위 줄: ‹ 날짜 › 와 전체/결과만이 휴대폰 폭에 한 줄로 들어가게.
+     삼성 인터넷은 날짜 칸을 크게 그려서 줄이 화면보다 넓어졌음 → 날짜 칸이 남는 폭만 쓰도록(min-width:0) */
+  #barDay{gap:5px}
+  /* 원·날짜 타원·전체/결과만은 수업 기록 화면 위 줄처럼 모두 38px 높이, ‹ › 기호는 원에 맞게 크게 */
+  #barDay .icon{width:38px;height:38px;font-size:30px;line-height:1;font-weight:300;padding:0 0 4px;
+    display:flex;align-items:center;justify-content:center}
+  #barDay input[type=date]{flex:1 1 0;min-width:0;width:0;height:38px;padding:0 8px;font-size:14px}
+  #barDay .seg{flex:none;height:38px;align-items:stretch}
+  #barDay .seg button{padding:0 8px}
+  /* 혹시 무엇이 화면보다 넓어져도 앱 전체가 옆으로 밀리지 않게 (clip은 위 탭 고정(sticky)을 망가뜨리지 않음) */
+  html,body{overflow-x:clip;max-width:100%}
+  input[type=date]{font:inherit;border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:var(--card);color:var(--ink)}
+
+  /* 27차: 로그인 화면 (출입증이 없을 때만) */
+  #login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+  #login .lg-in{width:100%;max-width:340px;text-align:center}
+  #login .lg-title{font-size:28px;font-weight:700;color:var(--ink);margin-bottom:10px}
+  #login .lg-sub{font-size:15px;color:var(--sub);line-height:1.6;margin-bottom:26px}
+  #login .lg-g{min-height:44px;display:flex;justify-content:center;color:var(--sub);font-size:14px}
+  #login .lg-msg{min-height:22px;margin:12px 0;color:var(--결과진함);font-size:14px}
+  #login .lg-link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:14px;padding:8px}
+  #login .lg-code{margin-top:10px}
+  #login .lg-code input{font-size:22px;letter-spacing:4px;width:150px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  #login .lg-code button{font-size:16px;padding:10px 16px;margin-left:6px;border:0;border-radius:10px;background:var(--방색);color:#fff}
+  #login .lg-help{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.5}
+  .lg-out{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div id="roomClass">
+<div class="top">
+  <div class="rooms"><button data-room="class" class="on" onclick="setRoom('class')">수업</button><button data-room="hr" onclick="setRoom('hr')">우리반</button></div>
+  <div class="tabs">
+    <button id="tabRec" class="on" onclick="showView('rec')">수업 기록</button>
+    <button id="tabDay" onclick="showView('day')">날짜별</button>
+    <button id="tabStu" onclick="showView('stu')">학생별</button>
+  </div>
+  <div class="bar" id="barRec">
+    <button class="chip" id="periodChip" onclick="openPicker()"></button>
+    <button class="chip grow" id="classChip" onclick="openPicker()" style="text-align:left"></button>
+    <button class="chip" id="attChip" onclick="tapAttend()" style="display:none"></button>
+    <button class="icon" onclick="reloadAll()" title="새로고침" aria-label="새로고침">↻</button>
+  </div>
+  <div class="lesson" id="lessonLine" style="display:none"></div>
+  <div class="bar" id="barStu" style="display:none">
+    <button class="chip grow" id="stuClassChip" onclick="openPicker()" style="text-align:left"></button>
+    <div class="seg">
+      <button id="sFew" class="on" onclick="setStuSort('few')">발표 적은 순</button>
+      <button id="sNo" onclick="setStuSort('no')">번호순</button>
+    </div>
+  </div>
+  <div class="bar" id="barDay" style="display:none">
+    <button class="icon" onclick="moveDay(-1)" aria-label="전날">‹</button>
+    <input type="date" id="dayInput" onchange="loadDay(this.value)">
+    <button class="icon" onclick="moveDay(1)" aria-label="다음날">›</button>
+    <div class="seg">
+      <button id="fAll" onclick="setFilter('all')">전체</button>
+      <button id="fAtt" class="on" onclick="setFilter('att')">결과만</button>
+    </div>
+  </div>
+</div>
+
+<div id="syncBar" class="sync" style="display:none"></div>
+<div id="pendBar"></div>
+<div id="viewRec"><div class="load">불러오는 중…</div></div>
+<div id="viewDay" style="display:none"></div>
+<div id="viewStu" style="display:none"></div>
+</div>
+
+<!--
+  교무수첩 — 우리반 방 화면 (Homeroom.html) · 22차
+  이 파일은 혼자 열리는 페이지가 아니라, 서버(Code.gs의 doGet)가 Index.html 안의 HOMEROOM 표시 자리에 끼워 넣는 '조각'입니다.
+  그래서 Index.html에 있는 공용 부품을 그대로 빌려 씁니다:
+    run(서버 부르기), $, esc, toast(알림), openSheet/closeSheet(아래 패널), askContent(글 쓰기 창),
+    loadPhotos/phStyle(사진), localYMD·newUid·shortNo, 색(--결과 갈색 / --발표 푸른색) 등.
+  이름이 수업 방과 겹치지 않도록 우리반 코드는 전부 HR(우리반) 상자 안에 넣었고, 화면 id는 hr로 시작합니다.
+  수업 기록과는 연결하지 않습니다: 우리반 자료는 '우리반 기록' 시트에서만 읽고 씁니다.
+
+  탭 4개 (19차에 '기록' 추가)
+   - 오늘: 증빙 안 낸 학생 + 시스템에 안 넣은 상벌점 + 오늘 출결 + 사진 격자
+           (학생을 누르면 패널: 출결 입력 + 기록 버튼 8개 = 행특·자율·진로·상담 / 칭찬·지도·상점·벌점)
+   - 출결: 달별 출결 목록(증빙·나이스 체크)
+   - 기록: 상벌점 메모(넣음 체크) + 관찰·지도 기록 목록, ＋로 아무 학생(다른 반 포함) 기록
+   - 학생: 번호순 명단 → 학생 카드(출결 요약·기록·상벌점, 연락처·상담은 잠금 번호로 열기)
+  잠금(19차): 연락처·상담은 서버가 잠금 번호를 확인한 뒤에만 보내 줌. 한 번 풀면 30분 유지.
+  20차: [수업] 방으로 넘어가면 바로 다시 잠금.
+  20차 (5단계)
+   - 오늘: 학급 일정 상자(SHOW_SCHED), 제출물 체크 상자, 위 줄 [조종례] 버튼(노션 전달사항 페이지)
+   - 모아보기 탭(새로): 월별 출결 통계 / 학생부 영역별(행특·자율·진로) 모아보기 + 복사
+  21차 (전자칠판 연결): 오늘 화면에 학급 일정 상자 다시 켬 + 칠판 전달사항 상자.
+   [복사] 두 개 → 전자칠판 Keep [일정]·[전달사항] 메모에 붙여넣기. 일정은 조례의 ㅇㅈ, 전달사항은 ㅈㄷ 줄을 아침 작업이 시트에 넣음.
+  22차: 학급 일정·칠판 전달사항·제출물 상자를 오늘 → 모아보기 맨 위로 옮김(오늘엔 미증빙 알림·[조종례]만).
+   출결 요약 '미증빙·미입력', 0인 항목 숨겨 한 줄. 미증빙 알림 상자 얇게. 증빙 표시는 button(삼성 어두운 모드 색 변환 방지).
+  22차-3: 우리반을 처음 열 때 사진이 늦게 뜨던 문제 → 저장본을 그리자마자 사진도 꺼냄(전에는 서버 자료가 다 와야 꺼냄).
+  25차: '기록' 탭 → '조종례' 탭. 12시 전엔 오늘 조례(+🔒개인전달), 12시부터는 종례 위·그날 조례 아래. 줄을 누르면 전달 ✓(시트 '조종례' 탭 D열).
+   그 아래 학급 일정·칠판 전달사항·제출물 상자(모아보기에서 옮김). 내용은 계속 노션에 적고, 아침 07:59·오후 15:00 예약 작업이 시트로 옮김.
+   예전 기록 탭 내용: 학생별은 학생 카드, 전체 목록은 모아보기 [기록], ＋(학생 골라 기록·다른 반 상벌점)는 학생 탭 위 줄로.
+   오늘 탭의 [조종례] 노션 버튼은 없앰(사용자 결정: 앱에서 바로 보기).
+  23차: 색 통일 — [조종례] 버튼, 끝난 것 표시([받음]·[넣음], 증빙 ✓, 증빙 제출·나이스 처리 켬, 제출물 낸 칸), 출결 입력 교시 고른 칸을 파랑 → 갈색(--메모).
+-->
+<div id="roomHr" style="display:none">
+<style>
+  /* 우리반 방 전용 모양. 23차: 방 색은 갈색. 챙길 것 = 갈색(--결과) 테두리·채움, 끝난 것 = 회갈색(--메모) 채움. 푸른색은 상점 등 구분용만 */
+  #hrBarToday .chip, #hrBarStu .chip, #hrBarJjr .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
+  #hrBarToday .chip small, #hrBarStu .chip small, #hrBarJjr .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+  #hrBarToday .icon, #hrBarAtt .icon, #hrBarStu .icon, #hrBarJjr .icon, #hrBarSum #hrSumPlus{width:38px;height:38px;font-size:21px;line-height:1}
+  #hrBarAtt{gap:5px}
+  #hrBarAtt .icon.arw{font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
+  #hrBarAtt .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700}
+  #hrBarAtt .seg{flex:none;height:38px;align-items:stretch}
+  #hrBarAtt .seg button{padding:0 8px}
+  #hrView{padding-bottom:80px}
+  /* 증빙 안 낸 학생 상자 */
+  .hr-owe{margin:6px 3px 2px;background:var(--결과옅음);border:1px solid var(--결과테);border-radius:10px;padding:3px 10px 2px}
+  .hr-owe h5{margin:0;font-size:12px;line-height:1.3;color:var(--결과진함)}
+  .hr-oweRow{display:flex;align-items:center;gap:8px;padding:1px 0;border-top:1px solid var(--결과테)}
+  .hr-oweRow:first-of-type{border-top:0}
+  .hr-oweRow .tx{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .hr-oweRow .tx small{color:var(--sub);margin-left:4px}
+  .hr-got{flex:none;height:26px;padding:0 12px;border-radius:13px;font-size:12px;font-weight:700;background:var(--메모);color:#fff}
+  /* 오늘 출결 줄 */
+  .hr-todayLine{margin:6px 4px 2px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .hr-chip{min-height:32px;padding:0 10px;border-radius:16px;font-size:13px;font-weight:600;color:#fff;background:var(--결과)}
+  .hr-chip.done{background:var(--메모)}
+  /* 출결 입력 패널: 버튼 줄 */
+  .hr-step{font-size:13px;color:var(--sub);margin:12px 0 6px}
+  .hr-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .hr-opts.w3{grid-template-columns:repeat(3,1fr)}
+  .hr-opts button{min-height:44px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--card)}
+  .hr-opts button.k{color:var(--결과진함);border-color:var(--결과테)}
+  .hr-opts button.k.on{background:var(--결과);border-color:var(--결과);color:#fff}
+  .hr-opts button.w.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-opts button.p.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-save{width:100%;margin-top:10px;min-height:46px;border-radius:10px;font-weight:700;background:var(--결과);color:#fff}
+  .hr-date{display:flex;align-items:center;gap:4px;margin-top:8px}
+  .hr-date button{width:36px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+  .hr-date span{flex:1;text-align:center;font-weight:700;font-size:15px}
+  .hr-date span.past{color:var(--결과진함)}
+  .hr-link{margin-top:auto;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+  /* 출결 한 줄 편집 패널: 체크 세 개 */
+  .hr-flags{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+  .hr-flags button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700;line-height:1.25}
+  .hr-flags button.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-flags button.need{color:var(--결과진함);border-color:var(--결과)}
+  .hr-memo{display:block;width:100%;text-align:left;margin-top:10px;padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+  .hr-memo i{color:var(--sub)}
+  /* 출결 목록 줄 오른쪽 작은 표시 */
+  .hr-st{flex:none;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
+  .hr-st span, .hr-st button{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--메모);white-space:nowrap;pointer-events:none;line-height:1.35}
+  .hr-st span.no, .hr-st button.no{background:var(--결과)}
+  .hr-st span.off, .hr-st button.off{background:transparent;color:var(--sub);border:1px solid var(--line)}
+  .hr-sum{margin:8px 4px 2px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hr-sum b{color:var(--ink);font-size:15px;margin-left:2px}
+  /* 학생 카드 */
+  .hr-sec{margin:16px 0 6px;font-size:14px;font-weight:800}
+  .hr-tel{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
+  .hr-tel .tx{flex:1;min-width:0;font-size:14px;line-height:1.35}
+  .hr-tel .tx small{display:block;color:var(--sub);font-size:13px}
+  .hr-tel a{flex:none;min-width:52px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:var(--발표)}
+  .hr-tel a.sms{background:var(--칭찬)}
+  .hr-tbl{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
+  .hr-tbl th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0}
+  .hr-tbl td{padding:5px 0;border-top:1px solid var(--line)}
+  .hr-tbl td:first-child{text-align:left;font-weight:700}
+  .hr-tbl td.z{color:var(--sub)}
+  .hr-cs{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+  .hr-cs .h{font-weight:700}
+  .hr-cs .h small{font-weight:400;color:var(--sub);margin-left:4px}
+  .hr-cs .f{color:var(--결과진함);font-size:13px;margin-top:2px}
+  .hr-cs a{font-size:13px;color:var(--발표)}
+  .hr-cs .more{color:var(--발표);font-size:13px;padding:2px 0}
+  .hr-cs .txt.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  /* 19차: 기록 버튼(관찰·상담 = 푸른 테두리 / 칭찬·지도·상벌점 = 갈색 테두리) */
+  .hr-rb button{min-height:42px;font-size:14px}
+  .hr-rb button.b{color:var(--발표);border-color:var(--발표)}
+  .hr-rb button.m{color:var(--결과진함);border-color:var(--결과테)}
+  .hr-rb button.on{background:var(--발표);border-color:var(--발표);color:#fff}
+  .hr-rb button.m.on{background:var(--결과);border-color:var(--결과);color:#fff}
+  .hr-rb button:disabled{opacity:.35}
+  #hrBarNote{gap:5px}
+  #hrBarNote .seg{flex:1;min-width:0;height:38px;align-items:stretch}
+  #hrBarNote .seg button{flex:1;padding:0 4px}
+  #hrBarNote .icon{width:38px;height:38px;font-size:24px;line-height:1}
+  .hr-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff;background:var(--발표);margin-right:5px;vertical-align:1px}
+  .hr-tag.m{background:var(--결과)}
+  .hr-nt{display:block;width:100%;text-align:left;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+  .hr-nt small{color:var(--sub);margin-right:6px}
+  .rec .tx div.full{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .hr-owe.pt{background:var(--card);border-color:var(--line)}
+  .hr-owe.pt h5{color:var(--ink)}
+  .hr-oweRow.done .tx{opacity:.55}
+  .hr-ok{flex:none;font-size:12px;color:var(--sub);padding:0 6px}
+  .hr-nm{width:100%;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
+  .hr-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
+  .hr-pick button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 2px}
+  .hr-pick button small{color:var(--sub);margin-right:2px;font-weight:400}
+  /* 19차: 잠금 */
+  .hr-lock{width:100%;min-height:46px;border-radius:10px;border:1px dashed var(--line);background:var(--bg);font-size:14px;font-weight:700;color:var(--sub)}
+  .hr-lk{font-size:12px;font-weight:400;color:var(--sub);margin-left:6px}
+  .hr-lk button{font-size:12px;color:var(--발표);text-decoration:underline;padding:4px 2px}
+  .hr-pin{text-align:center}
+  .hr-dots{display:flex;justify-content:center;gap:14px;margin:16px 0 6px}
+  .hr-dots span{display:block;width:14px;height:14px;border-radius:50%;border:2px solid var(--sub)}
+  .hr-dots span.f{background:var(--ink);border-color:var(--ink)}
+  .hr-pin .msg{min-height:20px;font-size:13px;color:var(--결과진함)}
+  .hr-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px auto 4px;max-width:300px}
+  .hr-pad button{height:54px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:22px;font-weight:600}
+  .hr-pad button.s{font-size:14px;background:var(--soft)}
+  /* 20차: 조종례 버튼 · 일정·제출물 상자 · 모아보기 */
+  .hr-nlink{flex:none;height:38px;padding:0 12px;border-radius:19px;display:flex;align-items:center;font-size:14px;font-weight:700;
+    text-decoration:none;color:var(--accent);border:1px solid var(--메모);background:var(--card);white-space:nowrap}
+  .hr-box{margin:8px 3px 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px 4px}
+  .hr-box h5{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:6px}
+  .hr-box h5 span{flex:1}
+  .hr-box h5 button{font-size:12px;font-weight:700;color:var(--발표);padding:4px 6px}
+  .hr-sc{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+  .hr-sc:first-of-type{border-top:0}
+  .hr-sc .d{flex:none;min-width:44px;font-size:12px;font-weight:800;color:var(--발표)}
+  .hr-sc .d.now{color:var(--결과진함)}
+  .hr-sc .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hr-sc .t small{color:var(--sub);margin-left:4px}
+  .hr-sc .n{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;color:#fff;background:var(--결과)}
+  .hr-sc .n.ok{background:var(--발표)}
+  .hr-sub{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
+  .hr-sub button{min-height:44px;border-radius:9px;border:1px solid var(--결과테);background:var(--card);font-size:13px;font-weight:700;color:var(--결과진함);padding:0 2px;line-height:1.2}
+  .hr-sub button small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+  .hr-sub button.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-sub button.on small{color:#fff;opacity:.8}
+  .hr-x{flex:none;min-width:34px;height:30px;border-radius:15px;font-size:13px;color:var(--sub);border:1px solid var(--line)}
+  .hr-in{display:block;font-size:13px;color:var(--sub);margin-top:10px}
+  #hrBarSum{gap:5px}
+  #hrBarSum .seg{flex:none;height:38px;align-items:stretch}
+  #hrBarSum .seg button{padding:0 9px}
+  #hrBarSum .icon.arw{width:34px;height:38px;font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
+  #hrBarSum .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap}
+  .hr-stat{width:100%;border-collapse:collapse;font-size:14px;text-align:center;margin-top:6px}
+  .hr-stat th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0;line-height:1.2}
+  .hr-stat td{padding:6px 0;border-top:1px solid var(--line)}
+  .hr-stat td.nm{text-align:left;font-weight:700;white-space:nowrap;padding-left:4px}
+  .hr-stat td.nm small{color:var(--sub);font-weight:400;margin-right:4px}
+  .hr-stat td.z{color:var(--sub);opacity:.5}
+  .hr-stat td small.mi{display:block;font-size:10px;color:var(--결과진함);line-height:1}
+  .hr-stat tr.tot td{font-weight:800;background:var(--soft)}
+  .hr-rs{margin:8px 3px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  .hr-rs.none{border-color:var(--결과테);background:var(--결과옅음)}
+  .hr-rs.none{padding:3px 10px;margin-top:4px}
+  .hr-rs.none .h{font-size:14px}
+  .hr-rs.none .h button{padding:2px 10px}
+  .hr-rs .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+  .hr-rs .h small{color:var(--sub);font-weight:400}
+  .hr-rs .h span{flex:1}
+  .hr-rs .h button{font-size:12px;font-weight:700;color:var(--발표);border:1px solid var(--발표);border-radius:14px;padding:4px 10px}
+  .hr-rs .l{font-size:14px;line-height:1.45;padding:3px 0;border-top:1px dashed var(--line);text-align:left;display:block;width:100%}
+  .hr-rs .l small{color:var(--sub);margin-right:6px}
+  /* 25차: 조종례 탭 */
+  .hr-jjr h5 small{color:var(--sub);font-weight:400;margin-left:4px}
+  .hr-jjr.pv{border-color:var(--결과테)}
+  .hr-jl{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+  .hr-jl:first-of-type{border-top:0}
+  .hr-jl .ck{flex:none;width:24px;height:24px;margin-top:1px;border-radius:6px;border:2px solid var(--결과테);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
+  .hr-jl.on .ck{background:var(--메모);border-color:var(--메모)}
+  .hr-jl.on .t{color:var(--sub);text-decoration:line-through}
+  .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
+  .hr-nseg{margin:6px 3px 2px}
+  .hr-nseg button{flex:1}
+</style>
+
+<div class="top">
+  <div class="rooms"><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
+  <div class="tabs">
+    <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
+    <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
+    <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
+    <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
+    <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
+  </div>
+  <div class="bar" id="hrBarToday">
+    <div class="chip grow" id="hrTitle">우리반</div>
+    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+  </div>
+  <div class="bar" id="hrBarAtt" style="display:none">
+    <button class="icon arw" onclick="HR.mon(-1)" aria-label="전달">‹</button>
+    <div class="mon" id="hrMon"></div>
+    <button class="icon arw" onclick="HR.mon(1)" aria-label="다음달">›</button>
+    <div class="seg">
+      <button id="hrFAll" class="on" onclick="HR.filt('all')">전체</button>
+      <button id="hrFOwe" onclick="HR.filt('owe')">증빙</button>
+      <button id="hrFNice" onclick="HR.filt('nice')">나이스</button>
+    </div>
+  </div>
+  <div class="bar" id="hrBarJjr" style="display:none">
+    <div class="chip grow" id="hrJjrTitle">조종례</div>
+    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+  </div>
+  <div class="bar" id="hrBarSum" style="display:none">
+    <div class="seg">
+      <button id="hrSmA" class="on" onclick="HR.smode('att')">출결 통계</button>
+      <button id="hrSmR" onclick="HR.smode('rec')">학생부</button>
+      <button id="hrSmN" onclick="HR.smode('note')">기록</button>
+    </div>
+    <div id="hrSumSp" style="flex:1;display:none"></div>
+    <button class="icon" id="hrSumPlus" style="display:none" onclick="HR.pick()" title="학생 골라 기록" aria-label="학생 골라 기록">＋</button>
+    <div id="hrSumAtt" style="display:contents">
+      <button class="icon arw" onclick="HR.smon(-1)" aria-label="전달">‹</button>
+      <div class="mon" id="hrSmon"></div>
+      <button class="icon arw" onclick="HR.smon(1)" aria-label="다음달">›</button>
+    </div>
+    <div class="seg" id="hrSumRec" style="display:none;flex:1">
+      <button id="hrSa0" class="on" style="flex:1" onclick="HR.sarea('행특')">행특</button>
+      <button id="hrSa1" style="flex:1" onclick="HR.sarea('자율')">자율</button>
+      <button id="hrSa2" style="flex:1" onclick="HR.sarea('진로')">진로</button>
+    </div>
+  </div>
+  <div class="bar" id="hrBarStu" style="display:none">
+    <div class="chip grow" id="hrStuTitle">학생</div>
+    <button class="icon" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)" aria-label="학생 골라 기록">＋</button>
+    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+  </div>
+</div>
+<div id="hrSync" class="sync" style="display:none"></div>
+<div id="hrPend"></div>
+<div id="hrView"><div class="load">불러오는 중…</div></div>
+</div>
+
+<script>
+window.HR = (function () {
+  const HR_UI = '27차';
+  const KINDS = ['결석', '지각', '조퇴', '결과'];
+  const WHYS = ['질병', '생리', '미인정', '출석인정', '체험학습', '기타'];
+  const HCKEY = 'hrCache-v2', HPKEY = 'hrPending-v1';
+  const HXKEY = 'hrPendX-v1', TKKEY = 'hrTok-v1';     // 19차: 못 보낸 기록·상벌점·상담 / 잠금 입장권
+  try { localStorage.removeItem('hrCache-v1'); } catch (e) {}   // 18차 저장본엔 연락처가 있었음 → 지움
+  // 19차 기록 종류: 어느 탭에 저장되는지
+  const RK = ['행특', '자율', '진로', '상담', '칭찬', '지도', '상점', '벌점'];
+  const RTAB = { '행특': '관찰', '자율': '관찰', '진로': '관찰', '칭찬': '지도', '지도': '지도', '상담': '상담', '상점': '상벌점', '벌점': '상벌점' };
+  const RCOL = k => (RTAB[k] === '관찰' || RTAB[k] === '상담' || k === '칭찬' || k === '상점') ? 'b' : 'm';   // 버튼 색 계열
+  const HINT = { '행특': '본 장면을 짧게 (행동특성 재료)', '자율': '자율활동에서 한 일·역할', '진로': '진로 관련 활동·관심',
+                 '칭찬': '칭찬한 일', '지도': '지도한 일 (무엇을, 어떻게)', '상담': '상담 요점 (자세한 원문은 노션)',
+                 '상점': '상점 사유', '벌점': '벌점 사유' };
+  const WHO = ['학생', '학부모', '학생·학부모'];
+
+  const H = {
+    data: null,       // 서버에서 받은 학생·상담 등
+    att: [],          // 출결 (휴대폰이 들고 있으면서 화면을 바로 그림)
+    tab: 'today', mon: '', filt: 'all',
+    loadedAt: 0, fromCache: false, inited: false,
+    gone: new Map(),  // 방금 지운 줄 → 지운 시각
+    notes: [],        // 19차: 관찰·지도 기록
+    pts: [],          // 19차: 상벌점 메모
+    csOut: [],        // 19차: 아직 서버에 못 보낸 상담 메모 (보낸 뒤엔 잠긴 자료에만 있음)
+    sec: null,        // 19차: 잠금을 푼 동안만 들고 있는 연락처·상담 {token, exp, contacts, counsel}
+    nf: 'all',        // 기록 목록 보기(25차: 모아보기 [기록]): all·관찰·지도·pt
+    jEdit: new Map(), // 25차: 앱에서 바꾼 조종례 전달 체크 (줄번호 → {v, t}) — 새로 받은 자료에 덮이지 않게
+    jHalf: '',        // 25차: 마지막으로 그린 때가 오전(조례)인지 오후(종례)인지
+    cardId: '',       // 지금 열린 학생 카드
+    subs: [],         // 20차: 제출물 [{k,row,title,due,got:{이름:true}, dirty, timer}]
+    sm: 'att', smon: '', sarea: '행특'   // 20차: 모아보기 (att=월별 출결 통계, rec=학생부, 25차 note=기록 목록)
+  };
+  let K = 0, job = null, retrying = false;
+
+  // ── 작은 도우미 ──
+  const vis = () => $('roomHr') && $('roomHr').style.display !== 'none';
+  const toAtt = a => ({ k: ++K, row: a[0], date: a[1], id: String(a[2]), name: a[3], kind: a[4], why: a[5],
+                        per: a[6] || '', memo: a[7] || '', need: !!a[8], got: !!a[9], nice: !!a[10] });
+  const toArr = r => [r.row, r.date, r.id, r.name, r.kind, r.why, r.per, r.memo, r.need, r.got, r.nice];
+  const stu = id => (H.data ? H.data.students.find(s => s.id === id) : null);
+  const noOf = s => String(s.no || shortNo(s.id));
+  const byK = k => H.att.find(r => r.k === k);
+  const wd = d => '일월화수목금토'[new Date(d + 'T12:00:00').getDay()];
+  const md = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}(${wd(d)})`;
+  const lab = r => `${r.kind} ${r.why}${r.per ? ' ' + r.per : ''}`;          // 예: 지각 질병 ~3교시
+  const owe = r => r.need && !r.got;                                          // 증빙 안 냄
+  const unsavedAtt = () => H.att.filter(r => !r.row && r.failed);
+  const unsavedX = () => H.notes.concat(H.pts, H.csOut).filter(r => !r.row && r.failed);
+  const unsaved = () => unsavedAtt().concat(unsavedX());
+  const byKX = k => H.notes.find(r => r.k === k) || H.pts.find(r => r.k === k);
+  const toNote = a => ({ k: ++K, q: 'note', tab: a[0], row: a[1], date: a[2], id: String(a[3]), name: a[4], kind: a[5], text: a[6] || '' });
+  const noteArr = r => [r.tab, r.row, r.date, r.id, r.name, r.kind, r.text];
+  const toPt = a => ({ k: ++K, q: 'pt', row: a[0], date: a[1], id: String(a[2] || ''), name: a[3], pm: a[4], why: a[5] || '', done: !!a[6] });
+  const ptArr = r => [r.row, r.date, r.id, r.name, r.pm, r.why, r.done];
+  const nkey = r => r.q === 'note' ? r.tab + ':' + r.row : 'p:' + r.row;   // 관찰·지도는 탭이 둘이라 탭+줄번호로 구별
+  const short = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+  const unlocked = () => !!(H.sec && H.sec.exp > Date.now());
+  const leftMin = () => H.sec ? Math.max(1, Math.ceil((H.sec.exp - Date.now()) / 60000)) : 0;
+  const isLocked = e => /LOCKED/.test(String(e && e.message || e));
+  const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return ymdOf(x); };
+  const sortNo = list => list.slice().sort((a, b) => (+a.no || 99) - (+b.no || 99) || (a.id < b.id ? -1 : 1));
+
+  // 학년도(3월~다음 해 2월)와 학기(1학기 3~7월, 2학기 8~2월) 범위
+  function ranges(today) {
+    const y = +today.slice(0, 4), m = +today.slice(5, 7);
+    const ay = m >= 3 ? y : y - 1;
+    const year = [`${ay}-03-01`, `${ay + 1}-02-31`];
+    const sem = (m >= 3 && m <= 7) ? [`${ay}-03-01`, `${ay}-07-31`] : [`${ay}-08-01`, `${ay + 1}-02-31`];
+    return { year, sem, month: today.slice(0, 7) };
+  }
+
+  // ── 휴대폰 저장본: 앱을 열면 지난번 자료를 먼저 보여 주고, 서버 자료가 오면 바꿔 끼움 ──
+  // (19차: 연락처·상담은 처음부터 서버가 보내지 않으므로 저장본에도 없음)
+  function saveCache() {
+    if (!H.data || H.fromCache) return;
+    try {
+      const d = Object.assign({}, H.data, { subs: subsOut(), att: H.att.filter(r => r.row).map(toArr),
+        notes: H.notes.filter(r => r.row).map(noteArr), pts: H.pts.filter(r => r.row).map(ptArr) });
+      localStorage.setItem(HCKEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+  function showCached() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(HCKEY) || 'null'); } catch (e) {}
+    if (!d || !d.students) return;
+    H.data = d; H.fromCache = true;
+    H.att = (d.att || []).map(toAtt);
+    H.notes = (d.notes || []).map(toNote);
+    H.pts = (d.pts || []).map(toPt);
+    mergeSubs(d.subs);
+    restorePend();
+    $('hrSync').textContent = '지난번 저장본 표시 중 · 최신 출결 받는 중…'; $('hrSync').style.display = '';
+    render();
+    // 22차-3: 사진은 서버 자료를 기다리지 않고 저장본 명단으로 바로 꺼냄(휴대폰 저장소에 있으면 거의 즉시)
+    loadPhotos(d.students.map(s => s.id));
+  }
+
+  // 서버에서 새로 받은 출결과 휴대폰이 가진 출결 합치기 (수업 방과 같은 규칙)
+  function merge(list, t0) {
+    const byRow = new Map(H.att.filter(r => r.row).map(r => [r.row, r]));
+    const fresh = list.map(toAtt).filter(r => !(H.gone.get(r.row) >= t0));
+    fresh.forEach(r => {
+      const loc = byRow.get(r.row);
+      if (loc && loc.id === r.id) {
+        r.k = loc.k;
+        if (loc.editedAt >= t0) { r.memo = loc.memo; r.need = loc.need; r.got = loc.got; r.nice = loc.nice; }
+      }
+    });
+    const rows = new Set(fresh.map(r => r.row));
+    const keep = H.att.filter(r => !r.row || (r.savedAt >= t0 && !rows.has(r.row)));
+    H.att = fresh.concat(keep);
+  }
+  // 19차: 관찰·지도(notes)와 상벌점(pts)도 같은 규칙으로 합침. fields = 휴대폰에서 고친 칸
+  function mergeX(field, list, conv, fields, t0) {
+    const cur = H[field];
+    const byKey = new Map(cur.filter(r => r.row).map(r => [nkey(r), r]));
+    const fresh = list.map(conv).filter(r => !(H.gone.get(nkey(r)) >= t0));
+    fresh.forEach(r => {
+      const loc = byKey.get(nkey(r));
+      if (loc && loc.id === r.id && loc.name === r.name) {
+        r.k = loc.k;
+        if (loc.editedAt >= t0) fields.forEach(f => { r[f] = loc[f]; });
+      }
+    });
+    const keys = new Set(fresh.map(nkey));
+    H[field] = fresh.concat(cur.filter(r => !r.row || (r.savedAt >= t0 && !keys.has(nkey(r)))));
+  }
+
+  function load(quiet) {
+    if (!job) job = loadOnce(quiet).finally(() => { job = null; });
+    return job;
+  }
+  async function loadOnce(quiet) {
+    const t0 = Date.now();
+    try {
+      const d = await run('getHomeroomData');
+      // 25차: 받는 사이 앱에서 누른 조종례 체크는 휴대폰 쪽을 따름
+      (d.jjr || []).forEach(r => { const e = H.jEdit.get(r[0]); if (e && e.t >= t0) r[4] = e.v; });
+      H.data = d; H.fromCache = false;
+      merge(d.att, t0);
+      mergeX('notes', d.notes || [], toNote, ['text'], t0);
+      mergeX('pts', d.pts || [], toPt, ['why', 'done'], t0);
+      mergeSubs(d.subs);
+      restorePend();
+      if (!H.sec) fetchSecret();
+      H.loadedAt = Date.now();
+      saveCache();
+      $('hrSync').style.display = 'none';
+      render();
+      loadPhotos(d.students.map(s => s.id));
+      retry();
+      return true;
+    } catch (e) {
+      if (H.data) {
+        $('hrSync').textContent = '최신 출결을 받지 못했어요 · 지난번 저장본 표시 중 (↻로 다시 시도)';
+        $('hrSync').style.display = '';
+        return false;
+      }
+      if (!quiet) $('hrView').innerHTML = `<div class="load">우리반 자료를 불러오지 못했습니다.<br>${esc(e && e.message)}<br><br>
+        인터넷 연결을 확인하고 ↻ 를 눌러 주세요.</div>`;
+      return false;
+    }
+  }
+
+  // ── 저장 못 한 출결 보관함 (와이파이가 끊겨도 버리지 않고 휴대폰에 두었다가 다시 보냄) ──
+  const payload = r => ({ uid: r.uid, date: r.date, id: r.id, name: r.name, kind: r.kind, why: r.why, per: r.per,
+                          memo: r.memo, need: r.need, got: r.got, nice: r.nice });
+  function persist() {
+    try { localStorage.setItem(HPKEY, JSON.stringify(H.att.filter(r => !r.row).map(payload))); } catch (e) {}
+    saveCache();
+  }
+  function restorePend() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(HPKEY) || '[]'); } catch (e) {}
+    list.forEach(p => {
+      if (p && p.uid && !H.att.some(r => r.uid === p.uid)) H.att.push(Object.assign({ k: ++K, row: null, failed: true }, p));
+    });
+    // 19차: 기록·상벌점·상담
+    let xs = [];
+    try { xs = JSON.parse(localStorage.getItem(HXKEY) || '[]'); } catch (e) {}
+    xs.forEach(p => {
+      if (!p || !p.uid) return;
+      const field = p.q === 'note' ? 'notes' : p.q === 'pt' ? 'pts' : 'csOut';
+      if (!H[field].some(r => r.uid === p.uid)) H[field].push(Object.assign({ k: ++K, row: null, failed: true }, p));
+    });
+  }
+  // 19차: 기록·상벌점·상담 보내기 (출결과 같은 방식: 실패하면 휴대폰에 보관했다가 다시 보냄)
+  const QFN = { note: 'addNote', pt: 'addPoint', cs: 'addCounsel' };
+  const payloadX = r => r.q === 'note' ? { q: r.q, uid: r.uid, tab: r.tab, date: r.date, id: r.id, name: r.name, kind: r.kind, text: r.text }
+    : r.q === 'pt' ? { q: r.q, uid: r.uid, date: r.date, id: r.id, name: r.name, pm: r.pm, why: r.why }
+    : { q: r.q, uid: r.uid, date: r.date, id: r.id, name: r.name, who: r.who, text: r.text };
+  function persistX() {
+    try { localStorage.setItem(HXKEY, JSON.stringify(H.notes.concat(H.pts, H.csOut).filter(r => !r.row && !r.dead).map(payloadX))); } catch (e) {}
+    saveCache();
+  }
+  function sendX(r) {
+    r.failed = false; r.sending = true;
+    persistX();
+    r.job = run(QFN[r.q], payloadX(r)).then(res => {
+      r.row = res.row; r.date = res.date; r.savedAt = Date.now(); r.sending = false;
+      if (r.q === 'cs') {                              // 상담은 보낸 뒤 보관함에서 빼고, 잠금이 풀려 있으면 목록에 더함
+        H.csOut = H.csOut.filter(x => x !== r);
+        if (H.sec) H.sec.counsel.push([r.row, r.date, r.id, r.name, r.who, '수시', '', r.text, '', '']);
+      } else {
+        const f = r.q === 'note' ? 'notes' : 'pts';
+        H[f] = H[f].filter(x => x === r || !x.row || nkey(x) !== nkey(r));
+      }
+      persistX(); renderPend();
+      if (r.q === 'cs' && H.cardId === r.id && $('sheet').classList.contains('open')) openCard(r.id, true);
+      return res;
+    }, e => {
+      r.failed = true; r.sending = false;
+      persistX(); render();
+      throw e;
+    });
+    return r.job;
+  }
+  function renderPend() {
+    const n = H.data ? unsaved().length : 0;
+    $('hrPend').innerHTML = n ? `<div class="warn">저장 못 한 출결·기록 <b>${n}건</b> — 휴대폰에 보관 중이며 인터넷이 되면 자동으로 보냅니다.<br>
+      <button onclick="HR.retry()">지금 다시 보내기</button></div>` : '';
+  }
+  function send(r) {
+    r.failed = false; r.sending = true;
+    persist();
+    r.job = run('addAttendance', payload(r)).then(res => {
+      r.row = res.row; r.date = res.date; r.savedAt = Date.now(); r.sending = false;
+      H.att = H.att.filter(x => x === r || x.row !== r.row);
+      persist(); renderPend();
+      return res;
+    }, e => {
+      r.failed = true; r.sending = false;
+      persist(); render();
+      throw e;
+    });
+    return r.job;
+  }
+  async function retry() {
+    if (retrying || !H.data) return;
+    H.subs.filter(x => x.dirty && !x.saving).forEach(x => saveSub(x.k));
+    const list = unsaved();
+    if (!list.length) return renderPend();
+    retrying = true;
+    let sent = 0;
+    try { for (const r of list) { try { await (r.q ? sendX(r) : send(r)); sent++; } catch (e) { break; } } }
+    finally { retrying = false; render(); if (sent && vis()) toast(`보관 중이던 출결·기록 ${sent}건을 저장했습니다`, [], 2500); }
+  }
+  async function ready(r) {
+    if (!r.row && r.sending && r.job) { try { await r.job; } catch (e) {} }
+    return r.row;
+  }
+
+  // ── 화면 그리기 ──
+  function render() {
+    if (!H.data) return;
+    const n = H.data.students.length;
+    $('hrTitle').innerHTML = `${esc(H.data.cls || '우리반')} 우리반<small>${n}명 · ${md(localYMD())}</small>`;
+    $('hrStuTitle').innerHTML = `${esc(H.data.cls || '우리반')} 학생<small>${n}명 · 번호순</small>`;
+    renderPend();
+    if (H.tab === 'att') renderAtt(); else if (H.tab === 'stu') renderStu(); else if (H.tab === 'jjr') renderJjr();
+    else if (H.tab === 'sum') renderSum(); else renderToday();
+    paintPhotos();
+  }
+
+  function oweList() {
+    return H.att.filter(owe).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+  }
+
+  // 오늘 탭: 미증빙 알림 → 상벌점 → 오늘 출결 → 사진 격자 (22차: 일정·칠판·제출물은 모아보기로)
+  function renderToday() {
+    const today = localYMD();
+    const ow = oweList();
+    const owHtml = ow.length ? `<div class="hr-owe"><h5>미증빙 ${ow.length}건 · 받으면 [받음]</h5>${ow.map(r => {
+      const s = stu(r.id);
+      return `<div class="hr-oweRow"><button class="tx" onclick="HR.rec(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>
+        <small>${md(r.date)} ${esc(lab(r))}</small></button>
+        <button class="hr-got" onclick="HR.got(${r.k})">받음</button></div>`;
+    }).join('')}</div>` : '';
+    const pOpen = H.pts.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
+    const ptHtml = pOpen.length ? `<div class="hr-owe pt"><h5>시스템에 안 넣은 상벌점 ${pOpen.length}건 · 넣으면 [넣음]</h5>${pOpen.map(ptRow).join('')}</div>` : '';
+    const td = H.att.filter(r => r.date === today);
+    const tdHtml = `<div class="hr-todayLine">${td.length ? '오늘 출결 ' + td.map(r =>
+      `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(r.name)} ${esc(r.kind)}${!r.row && r.failed ? ' (저장 대기)' : ''}</button>`).join('')
+      : '오늘 출결 기록 없음 · 사진을 누르면 출결 입력'}</div>`;
+    const list = sortNo(H.data.students);
+    const grid = list.length ? '<div class="grid">' + list.map(s => {
+      const rs = td.filter(r => r.id === s.id);
+      const first = rs[0];
+      const wait = rs.some(r => !r.row && r.failed);
+      return `<button class="st ${first && first.kind === '결석' ? 'out' : ''}" onclick="HR.att('${s.id}')" aria-label="${esc(s.name)} ${noOf(s)}번">
+        <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
+        ${first ? `<div class="flag" style="background:var(--결과)">${esc(first.kind)}${rs.length > 1 ? ' 외 ' + (rs.length - 1) : ''}</div>` : ''}
+        ${wait ? '<div class="wait">저장 대기</div>' : ''}
+        <div class="nm"><small>${noOf(s)}</small>${esc(s.name)}</div>
+      </button>`;
+    }).join('') + '</div>' : `<div class="empty">'우리반 기록' 시트 학생 탭에 명단을 넣어 주세요</div>`;
+    $('hrView').innerHTML = owHtml + ptHtml + tdHtml + grid + verLine2();
+  }
+  function verLine2() {
+    const sv = H.fromCache ? '' : (H.data.version || '');
+    const old = sv && sv !== HR_UI;
+    return `<div class="ver ${old ? 'old' : ''}">우리반 화면 ${HR_UI} · 서버 ${sv ? esc(sv) : '확인 중'}${old ? ' — 새 버전 배포가 덜 됨' : ''}</div>`;
+  }
+
+  // 출결 탭: 달별 목록 (전체 / 증빙 안 냄 / 나이스 안 됨)
+  function renderAtt() {
+    if (!H.mon) H.mon = localYMD().slice(0, 7);
+    $('hrMon').textContent = `${H.mon.slice(0, 4)}년 ${+H.mon.slice(5)}월`;
+    ['All', 'Owe', 'Nice'].forEach(x => $('hrF' + x).classList.toggle('on', H.filt === x.toLowerCase()));
+    const inMon = H.att.filter(r => r.date.slice(0, 7) === H.mon);
+    const cnt = k => inMon.filter(r => r.kind === k).length;
+    const list = inMon.filter(r => H.filt === 'owe' ? owe(r) : H.filt === 'nice' ? !r.nice : true)
+      .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (+(stu(a.id) || {}).no || 99) - (+(stu(b.id) || {}).no || 99));
+    // 22차: 0인 항목은 숨겨 한 줄로 (미증빙 = 증빙 안 냄, 미입력 = 나이스 안 됨)
+    const parts = KINDS.map(k => [k, cnt(k)]).concat([['미증빙', inMon.filter(owe).length], ['미입력', inMon.filter(r => !r.nice).length]])
+      .filter(p => p[1] > 0).map(p => `${p[0]}<b>${p[1]}</b>`);
+    let html = `<div class="hr-sum">${parts.length ? parts.join(' · ') : '이 달 출결 없음'}</div>`;
+    if (!list.length) html += `<div class="empty">${H.filt === 'all' ? '이 달 출결 기록 없음' : '해당하는 출결 없음'}</div>`;
+    let last = '';
+    list.forEach(r => {
+      if (r.date !== last) { last = r.date; html += `<div class="grp">${md(r.date)}</div>`; }
+      const s = stu(r.id);
+      html += `<div class="rec">
+        <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
+        <button class="tx" style="text-align:left" onclick="HR.rec(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+          <div>${esc(lab(r))}${r.memo ? ' · ' + esc(r.memo) : ''}</div></button>
+        <div class="hr-st">${r.need ? `<button tabindex="-1" class="${r.got ? '' : 'no'}">${r.got ? '증빙 ✓' : '미증빙'}</button>` : '<button tabindex="-1" class="off">증빙 없음</button>'}
+          <button tabindex="-1" class="${r.nice ? '' : 'off'}">${r.nice ? '나이스 ✓' : '미입력'}</button></div>
+      </div>`;
+    });
+    $('hrView').innerHTML = html;
+    loadPhotos([...new Set(list.map(r => r.id))]);
+  }
+
+  // 학생 탭: 번호순 한 줄씩 (사진 | 번호 이름 · 1인1역 | 올해 출결 횟수)
+  function renderStu() {
+    const R = ranges(localYMD());
+    const list = sortNo(H.data.students);
+    $('hrView').innerHTML = '<div class="list" style="margin:6px 3px 0">' + list.map(s => {
+      const mine = H.att.filter(r => r.id === s.id && r.date >= R.year[0] && r.date <= R.year[1]);
+      const c = k => mine.filter(r => r.kind === k).length;
+      const short = { '결석': '결', '지각': '지', '조퇴': '조', '결과': '과' };
+      const nn = H.notes.filter(r => r.id === s.id && r.date >= R.year[0] && r.date <= R.year[1]).length;
+      const sum = [KINDS.filter(k => c(k)).map(k => `${short[k]}${c(k)}`).join(' '), nn ? `기록${nn}` : ''].filter(x => x).join(' · ');
+      return `<button class="srow ${mine.some(owe) ? 'zero' : ''}" onclick="HR.card('${s.id}')">
+        <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
+        <div class="nm2"><small>${noOf(s)}</small>${esc(s.name)}${s.role ? ` <small>${esc(s.role)}</small>` : ''}</div>
+        <div class="cs">${sum ? esc(sum) : '출결 없음'}</div>
+      </button>`;
+    }).join('') + `</div><div class="mini" style="margin:8px 6px">왼쪽 갈색 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=관찰·지도</div>
+      <div class="mini" style="margin:14px 6px">🔒 연락처·상담 잠금: ${unlocked() ? `풀림 (${leftMin()}분 남음) <button class="more" onclick="HR.lockNow()">지금 잠그기</button> · ` : '잠김 · '}
+      <button class="more" onclick="HR.pinChange()">잠금 번호 ${H.data.pin ? '바꾸기' : '정하기'}</button></div>`;
+  }
+
+  // ── 출결 입력 패널: 구분 → 사유 → 교시 ──
+  // 결석: 사유를 누르면 바로 저장 / 지각·조퇴: 교시를 누르면 바로 저장 / 결과: 교시 여러 개 고르고 [저장]
+  const P = { id: '', date: '', kind: '', why: '', per: [] };
+  function openAtt(id) {
+    H.cardId = '';
+    P.id = id; P.date = localYMD(); P.kind = ''; P.why = ''; P.per = [];
+    drawAtt();
+    openSheet('stu');
+  }
+  function drawAtt() {
+    const s = stu(P.id); if (!s) return;
+    const today = localYMD();
+    const dayRecs = H.att.filter(r => r.id === P.id && r.date === P.date);
+    const pers = P.kind === '지각' ? ['조회', '1', '2', '3', '4', '5', '6', '7']
+               : P.kind === '조퇴' ? ['1', '2', '3', '4', '5', '6', '7', '종례']
+               : ['1', '2', '3', '4', '5', '6', '7'];
+    const perLabel = p => P.kind === '지각' ? '~' + (p === '조회' ? '조회' : p + '교시')
+                        : P.kind === '조퇴' ? (p === '종례' ? '종례~' : p + '교시~') : p + '교시';
+    $('sheet').innerHTML = `
+      <div class="who">
+        <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
+        <div class="side">
+          <div class="nmL"><small>${noOf(s)}</small>${esc(s.name)}</div>
+          <div class="mini" style="margin:3px 0 0">${esc(H.data.cls || '')} 출결${s.role ? ' · ' + esc(s.role) : ''}</div>
+          <div class="hr-date"><button onclick="HR.pday(-1)" aria-label="전날">‹</button>
+            <span class="${P.date !== today ? 'past' : ''}">${P.date === today ? '오늘 ' : ''}${md(P.date)}</span>
+            <button onclick="HR.pday(1)" aria-label="다음날">›</button></div>
+          <button class="hr-link" style="margin-top:10px" onclick="HR.card('${s.id}')">학생 카드 ›</button>
+        </div>
+      </div>
+      <div class="sbody">
+        <div class="hr-step">① 구분</div>
+        <div class="hr-opts">${KINDS.map(k => `<button class="k ${P.kind === k ? 'on' : ''}" onclick="HR.pk('${k}')">${k}</button>`).join('')}</div>
+        ${P.kind ? `<div class="hr-step">② 사유${P.kind === '결석' ? ' (누르면 저장)' : ''}</div>
+          <div class="hr-opts w3">${WHYS.map(w => `<button class="w ${P.why === w ? 'on' : ''}" onclick="HR.pw('${w}')">${w}</button>`).join('')}</div>` : ''}
+        ${P.kind && P.why && P.kind !== '결석' ? `<div class="hr-step">③ 교시${P.kind === '결과' ? ' (여러 개 고르고 저장)' : ' (누르면 저장)'}</div>
+          <div class="hr-opts">${pers.map(p => `<button class="p ${P.per.includes(p) ? 'on' : ''}" onclick="HR.pp('${p}')">${perLabel(p)}</button>`).join('')}</div>
+          ${P.kind === '결과' ? `<button class="hr-save" onclick="HR.psave()" ${P.per.length ? '' : 'disabled style="opacity:.45"'}>저장${P.per.length ? ' · ' + P.per.join(',') + '교시' : ''}</button>` : ''}` : ''}
+        ${dayRecs.length ? `<div class="hr-step">${md(P.date)} 이 학생 출결 (누르면 증빙·나이스·메모·지우기)</div>
+          <div class="tl">${dayRecs.map(r => `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(lab(r))}${owe(r) ? ' · 미증빙' : ''}</button>`).join('')}</div>` : ''}
+        <div class="hr-step" style="margin-top:18px">기록 · 누르고 짧게 쓰기${P.date !== today ? ` (${md(P.date > today ? today : P.date)})` : ''}</div>
+        ${recBtns(s.id, true)}
+        ${dayNotes(s.id, P.date)}
+      </div>`;
+    loadPhotos([s.id]);
+  }
+  function perText() {
+    if (P.kind === '지각') return P.per[0] === '조회' ? '~조회' : `~${P.per[0]}교시`;
+    if (P.kind === '조퇴') return P.per[0] === '종례' ? '종례~' : `${P.per[0]}교시~`;
+    if (P.kind === '결과') return P.per.slice().sort((a, b) => a - b).join(',') + '교시';
+    return '';
+  }
+  function saveAtt() {
+    const s = stu(P.id); if (!s) return;
+    const r = { k: ++K, uid: newUid(), row: null, date: P.date, id: s.id, name: s.name, kind: P.kind, why: P.why,
+                per: perText(), memo: '', need: P.why !== '미인정', got: false, nice: false };
+    H.att.push(r);
+    closeSheet();
+    render();
+    const tag = 'hsv' + r.k;
+    toast(`${esc(s.name)} <b>${esc(lab(r))}</b>${r.date !== localYMD() ? ' (' + md(r.date) + ')' : ''} <span id="${tag}" style="opacity:.7">저장 중…</span>`,
+      [['메모', () => askContent(`${s.name} ${lab(r)} 메모`, r.memo, t => setMemo(r.k, t))], ['취소', () => removeAtt(r.k)]], 5000);
+    send(r).then(() => { const el = $(tag); if (el) el.textContent = '✓ 저장됨'; },
+      e => toast(`${esc(s.name)} 출결 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+        [['지금 다시', retry]], 8000));
+  }
+
+  // ── 출결 한 줄 편집 패널: 증빙 필요 / 증빙 제출 / 나이스 처리, 메모, 지우기 ──
+  function openRec(k) {
+    const r = byK(k); if (!r) return;
+    H.cardId = '';
+    const s = stu(r.id);
+    const fb = (key, name, extra) => `<button class="${r[key] ? 'on' : ''} ${extra || ''}" onclick="HR.flag(${k},'${key}')">${name}<br>${r[key] ? '✓' : '—'}</button>`;
+    $('sheet').innerHTML = `
+      <b style="font-size:17px">${s ? noOf(s) + ' ' : ''}${esc(r.name)} · ${md(r.date)}</b>
+      <div style="margin-top:4px;font-size:16px;color:var(--결과진함);font-weight:700">${esc(lab(r))}</div>
+      <button class="hr-memo" onclick="HR.memo(${k})">${r.memo ? esc(r.memo) : '<i>메모 쓰기 ✎</i>'}</button>
+      <div class="hr-flags">
+        ${fb('need', '증빙 필요')}
+        ${r.need ? fb('got', '증빙 제출', r.got ? '' : 'need') : '<button disabled style="opacity:.4">증빙 제출<br>필요 없음</button>'}
+        ${fb('nice', '나이스 처리')}
+      </div>
+      <div class="row2">
+        <button class="btn" id="hrDel" style="color:var(--결과진함)" onclick="HR.del(${k}, this)">지우기</button>
+        ${s ? `<button class="btn" onclick="HR.card('${s.id}')">학생 카드</button>` : ''}
+        <button class="btn pri" onclick="closeSheet()">닫기</button>
+      </div>`;
+    openSheet();
+  }
+  async function setFlag(k, key, val, fromPanel) {
+    const r = byK(k); if (!r) return;
+    const old = r[key];
+    r[key] = val === undefined ? !r[key] : val;
+    r.editedAt = Date.now();
+    if (fromPanel) openRec(k);
+    render();
+    try {
+      await ready(r);
+      if (!r.row) { persist(); return; }          // 아직 저장 전이면 저장할 때 같이 보냄
+      await run('setAttFlag', r.row, r.id, { [key]: r[key] });
+      saveCache();
+    } catch (e) {
+      const cur = byK(k) || r; cur[key] = old; render();
+      if (fromPanel && $('sheet').classList.contains('open')) openRec(k);
+      toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+    }
+  }
+  function got(k) {
+    const r = byK(k); if (!r) return;
+    setFlag(k, 'got', true);
+    toast(`${esc(r.name)} ${md(r.date)} ${esc(r.kind)} — <b>증빙 받음</b>`, [['되돌리기', () => setFlag(k, 'got', false)]], 4000);
+  }
+  async function setMemo(k, text) {
+    const r = byK(k); if (!r) return;
+    const old = r.memo;
+    r.memo = text; r.editedAt = Date.now(); render();
+    try {
+      await ready(r);
+      if (!r.row) { persist(); return; }
+      await run('updateAttMemo', r.row, r.id, text);
+      saveCache();
+      toast('메모 저장됨', [], 2000);
+    } catch (e) { const cur = byK(k) || r; cur.memo = old; render(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
+  }
+  async function removeAtt(k) {
+    const r = byK(k); if (!r || r.busy) return;
+    r.busy = true;
+    if ($('sheet').classList.contains('open')) closeSheet();
+    try {
+      await ready(r);
+      if (r.row) { await run('deleteAttendance', r.row, r.id); H.gone.set(r.row, Date.now()); }
+      H.att = H.att.filter(x => x !== r && x.k !== r.k && !(r.row && x.row === r.row));
+      persist(); render();
+      toast('출결을 지웠습니다', [], 2000);
+    } catch (e) { toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+    finally { r.busy = false; }
+  }
+
+  // (18차-3) 전화·문자·노션 앱 링크는 새 창(_blank)으로 엶: 앱스 스크립트 화면은 구글 사이트 안의 '상자 속 상자'라서
+  // 위 창(_top)을 바꾸는 방식은 브라우저가 막는 경우가 있음. 새 창 열기는 허용되어 있어 그쪽으로 앱을 부름.
+  // 노션 원문 링크: 안드로이드에서는 노션 앱으로 바로 열기(intent 주소, 앱 이름 notion.id).
+  // 노션 앱이 없으면 browser_fallback_url로 웹 노션이 열림. 다른 기기(PC 등)는 웹 노션을 새 탭으로.
+  // 주의: 앱스 스크립트가 코드 속 '//'(슬래시 두 개) 뒤를 주석으로 보고 잘라 버리는 일이 있었음(18차-3 오류).
+  //       그래서 주소의 슬래시는 SL 글자로 만들어 붙임.
+  const SL = String.fromCharCode(47);
+  // 20차: 오늘 화면 [조종례] 버튼 = 노션 '전달사항(조종례)' 페이지 (2027학년도엔 새 페이지 주소로 바꾸기)
+  function notionLink(url, label, cls) {
+    const u = String(url);
+    const pre = 'https:' + SL + SL;
+    const isNotion = u.indexOf(pre + 'www.notion.so' + SL) === 0 || u.indexOf(pre + 'notion.so' + SL) === 0;
+    if (/Android/i.test(navigator.userAgent) && isNotion) {
+      const it = 'intent:' + SL + SL + u.slice(pre.length) +
+        '#Intent;scheme=https;package=notion.id;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
+      return '<a href="' + esc(it) + '" target="_blank" rel="noopener"' + (cls ? ' class="' + cls + '"' : '') + '>' + (label || '노션 앱에서 원문 ↗') + '</a>';
+    }
+    return '<a href="' + esc(u) + '" target="_blank" rel="noopener"' + (cls ? ' class="' + cls + '"' : '') + '>' + (label || '노션 원문 ↗') + '</a>';
+  }
+
+  // ── 학생 카드 ──
+  // 19차: 연락처·상담은 잠금을 풀었을 때만 보임(그 전에는 서버가 보내지도 않음). 관찰·지도·상벌점은 늘 보임.
+  function openCard(id, keepScroll) {
+    const s = stu(id); if (!s) return;
+    const oldTop = keepScroll && $('sheet').querySelector('.sbody') ? $('sheet').querySelector('.sbody').scrollTop : 0;
+    H.cardId = id;
+    const today = localYMD(), R = ranges(today);
+    const mine = H.att.filter(r => r.id === id).sort((a, b) => a.date < b.date ? 1 : -1);
+    const inR = (r, a) => r.date >= a[0] && r.date <= a[1];
+    const cnt = (k, f) => mine.filter(r => r.kind === k && f(r)).length;
+    const cell = n => `<td class="${n ? '' : 'z'}">${n}</td>`;
+    const tel = (who, sub, num) => {
+      const d = String(num || '').replace(/[^0-9]/g, '');
+      if (!d) return '';
+      return `<div class="hr-tel"><div class="tx"><b>${esc(who)}</b><small>${esc(sub)} · ${esc(num)}</small></div>
+        <a href="tel:${d}" target="_blank" rel="noopener">전화</a><a class="sms" href="sms:${d}" target="_blank" rel="noopener">문자</a></div>`;
+    };
+    const open = unlocked();
+    const lockBtn = `<button class="hr-lock" onclick="HR.unlock('${id}')">🔒 잠겨 있어요 · 눌러서 잠금 번호 입력</button>`;
+    const lk = open ? `<span class="hr-lk">풀림 · ${leftMin()}분 남음 <button onclick="HR.lockNow()">지금 잠그기</button></span>` : '';
+    let telHtml = lockBtn;
+    if (open) {
+      const c = H.sec.contacts[id] || {};
+      telHtml = (tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t) + tel(s.name, '학생', c.tel))
+        || '<div class="mini">시트에 연락처가 없습니다</div>';
+    }
+    let csHtml = lockBtn;
+    if (open) {
+      const cs = H.sec.counsel.filter(c => c[2] === id).slice().reverse();
+      csHtml = cs.length ? cs.map((c, i) => `<div class="hr-cs">
+          <div class="h">${esc(c[5] || '상담')}${c[1] ? ' · ' + md(c[1]) : ''}<small>${esc(c[4] || '')}${c[6] ? ' · ' + esc(c[6]) : ''}</small>
+            <button class="more" style="float:right" onclick="HR.csEdit(${c[0]})">고치기</button></div>
+          ${c[7] ? `<div class="txt cut" id="hrCs${i}">${esc(c[7])}</div><button class="more" onclick="HR.more(${i}, this)">더 보기</button>` : ''}
+          ${c[8] ? `<div class="f">후속: ${esc(c[8])}</div>` : ''}
+          ${c[9] ? notionLink(c[9]) : ''}
+        </div>`).join('') : '<div class="mini">상담 기록 없음</div>';
+    }
+    const waitCs = H.csOut.filter(r => r.id === id).length;
+    const notes = H.notes.filter(r => r.id === id).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.k - a.k);
+    const pts = H.pts.filter(r => r.id === id).sort((a, b) => a.date < b.date ? 1 : -1);
+    $('sheet').innerHTML = `
+      <div class="who">
+        <div class="ph" data-ph="${id}" ${phStyle(id)}></div>
+        <div class="side">
+          <div class="nmL"><small>${id}</small>${esc(s.name)}</div>
+          <div class="mini" style="margin:3px 0 0">${noOf(s)}번${s.role ? ' · ' + esc(s.role) : ''}${s.state && s.state !== '재학' ? ' · ' + esc(s.state) : ''}</div>
+          ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
+          <button class="hr-save" style="margin-top:auto" onclick="HR.att('${id}')">출결 입력</button>
+        </div>
+      </div>
+      <div class="sbody">
+        <div class="hr-sec">기록 · 누르고 짧게 쓰기</div>
+        ${recBtns(id)}
+        <div class="hr-sec">연락처${lk}</div>
+        ${telHtml}
+        <div class="hr-sec">출결</div>
+        <table class="hr-tbl"><tr><th></th><th>이번 달</th><th>이번 학기</th><th>올해</th></tr>
+          ${KINDS.map(k => `<tr><td>${k}</td>${cell(cnt(k, r => r.date.slice(0, 7) === R.month))}${cell(cnt(k, r => inR(r, R.sem)))}${cell(cnt(k, r => inR(r, R.year)))}</tr>`).join('')}
+        </table>
+        ${mine.length ? mine.map(r => `<button class="drow" onclick="HR.rec(${r.k})"><small>${md(r.date)}</small>${esc(lab(r))}${r.memo ? ' · ' + esc(r.memo) : ''}${owe(r) ? ' <b style="color:var(--결과진함)">미증빙</b>' : ''}</button>`).join('')
+          : '<div class="mini">출결 기록 없음</div>'}
+        <div class="hr-sec">관찰·지도 ${notes.length}건</div>
+        ${notes.length ? notes.map(noteLine).join('') : '<div class="mini">관찰·지도 기록 없음</div>'}
+        ${pts.length ? `<div class="hr-sec">상벌점 메모</div>${pts.map(p => `<button class="hr-nt" onclick="HR.pt(${p.k})"><small>${md(p.date)}</small><span class="hr-tag ${p.pm === '벌점' ? 'm' : ''}">${esc(p.pm)}</span>${esc(p.why || '')} <small>${p.done ? '· 시스템 ✓' : '· 시스템 전'}</small></button>`).join('')}` : ''}
+        <div class="hr-sec">상담${lk}</div>
+        ${waitCs ? `<div class="mini" style="margin:0 0 6px">보내는 중인 상담 메모 ${waitCs}건</div>` : ''}
+        ${csHtml}
+      </div>`;
+    openSheet('stu');
+    if (oldTop) $('sheet').querySelector('.sbody').scrollTop = oldTop;
+    loadPhotos([id]);
+  }
+
+  // ── 19차: 기록하기 ──
+  // 기록 버튼 8개: 윗줄 행특·자율·진로·상담 / 아랫줄 칭찬·지도·상점·벌점
+  function recBtns(id, fromPanel) {
+    return `<div class="hr-opts hr-rb">${RK.map(k => `<button class="${RCOL(k)}" onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
+  }
+  // 한 줄 표시: [행특] 12/13 내용
+  function noteLine(r) {
+    const wait = !r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : '';
+    return `<button class="hr-nt" onclick="HR.note(${r.k})"><small>${md(r.date)}</small><span class="hr-tag ${RCOL(r.kind) === 'm' ? 'm' : ''}">${esc(r.kind)}</span>${esc(r.text)}${wait}</button>`;
+  }
+  // 출결 패널 아래: 그날 이 학생 기록
+  function dayNotes(id, date) {
+    const ns = H.notes.filter(r => r.id === id && r.date === date);
+    const ps = H.pts.filter(r => r.id === id && r.date === date);
+    if (!ns.length && !ps.length) return '';
+    return `<div style="margin-top:6px">${ns.map(noteLine).join('')}${ps.map(p => `<button class="hr-nt" onclick="HR.pt(${p.k})"><span class="hr-tag ${p.pm === '벌점' ? 'm' : ''}">${esc(p.pm)}</span>${esc(p.why || '')}</button>`).join('')}</div>`;
+  }
+
+  // 쓰기 창. W = {id(다른 반이면 ''), name, kind, who, date}
+  const W = { id: '', name: '', kind: '', who: '학생', date: '' };
+  function openWrite(id, kind, date) {
+    const s = id ? stu(id) : null;
+    if (id && !s) return;
+    const today = localYMD();
+    W.id = id || ''; W.name = s ? s.name : ''; W.kind = kind || (id ? '행특' : '벌점'); W.who = '학생';
+    W.date = date && date < today ? date : today;
+    H.cardId = '';
+    const kinds = id ? RK : ['상점', '벌점'];
+    $('sheet').innerHTML = `
+      <b style="font-size:17px">${s ? noOf(s) + ' ' + esc(s.name) : '다른 반 학생'}</b>
+      <span class="mini" style="margin-left:6px">${W.date === today ? '오늘 ' : ''}${md(W.date)}</span>
+      <div class="hr-opts hr-rb" id="hrWk" style="margin-top:10px">${kinds.map(k =>
+        `<button class="${RCOL(k)} ${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
+      <div class="hr-opts w3" id="hrWho" style="margin-top:6px;${W.kind === '상담' ? '' : 'display:none'}">${WHO.map(w =>
+        `<button class="w ${W.who === w ? 'on' : ''}" data-w="${w}" onclick="HR.ww('${w}')">${w}</button>`).join('')}</div>
+      ${id ? '' : '<input class="hr-nm" id="hrNm" placeholder="반과 이름 (예: 2-3 홍길동)" maxlength="40">'}
+      <textarea id="txt" maxlength="1000" placeholder="${esc(HINT[W.kind])}"></textarea>
+      <div class="mini" id="hrWnote" style="margin-top:4px">${noteFor(W.kind)}</div>
+      <div class="row2">
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn pri" onclick="HR.wsave()">저장</button>
+      </div>`;
+    openSheet();
+    setTimeout(() => { const t = id ? $('txt') : $('hrNm'); if (t) t.focus(); }, 200);
+  }
+  function noteFor(k) {
+    const t = RTAB[k];
+    return t === '상담' ? '상담 탭에 ‘수시’로 저장 · 목록은 잠금을 풀어야 보임'
+      : t === '상벌점' ? '상벌점 메모 탭에 저장 · 학교 시스템에 넣으면 [넣음]'
+      : `${t} 탭에 저장`;
+  }
+  function pickKind(k) {
+    W.kind = k;
+    document.querySelectorAll('#hrWk button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+    $('hrWho').style.display = k === '상담' ? '' : 'none';
+    $('txt').placeholder = HINT[k];
+    $('hrWnote').textContent = noteFor(k);
+  }
+  function pickWho(w) {
+    W.who = w;
+    document.querySelectorAll('#hrWho button').forEach(b => b.classList.toggle('on', b.dataset.w === w));
+  }
+  function saveWrite() {
+    const text = ($('txt').value || '').trim();
+    const name = W.id ? W.name : (($('hrNm') && $('hrNm').value) || '').trim();
+    const t = RTAB[W.kind];
+    if (!W.id && !name) { toast('이름을 적어 주세요', [], 2500); return; }
+    if (t !== '상벌점' && !text) { toast('내용을 적어 주세요', [], 2500); return; }
+    closeSheet();
+    const base = { k: ++K, uid: newUid(), row: null, date: W.date, id: W.id, name: name };
+    let r;
+    if (t === '상벌점') { r = Object.assign(base, { q: 'pt', pm: W.kind, why: text, done: false }); H.pts.push(r); }
+    else if (t === '상담') { r = Object.assign(base, { q: 'cs', who: W.who, text: text }); H.csOut.push(r); }
+    else { r = Object.assign(base, { q: 'note', tab: t, kind: W.kind, text: text }); H.notes.push(r); }
+    render();
+    const tag = 'hxs' + r.k;
+    const acts = r.q === 'cs' ? [] : [['고치기', () => r.q === 'pt' ? openPt(r.k) : openNote(r.k)], ['취소', () => removeX(r.k)]];
+    toast(`${esc(name)} <b>${esc(W.kind)}</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`, acts, 4000);
+    sendX(r).then(() => { const el = $(tag); if (el) el.textContent = '✓ 저장됨'; },
+      e => toast(`${esc(name)} ${esc(r.q === 'pt' ? r.pm : r.q === 'cs' ? '상담' : r.kind)} 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+        [['지금 다시', retry]], 8000));
+  }
+  // 관찰·지도 한 줄 고치기·지우기 (수업 방의 글 쓰기 창을 그대로 씀)
+  function openNote(k) {
+    const r = byKX(k); if (!r || r.q !== 'note') return;
+    const s = stu(r.id);
+    H.cardId = '';
+    askContent(`${s ? noOf(s) + ' ' : ''}${r.name} · ${r.kind} (${md(r.date)})`, r.text, t => {
+      if (!t) return removeX(k);
+      editNote(k, t);
+    }, () => removeX(k));
+  }
+  async function editNote(k, text) {
+    const r = byKX(k); if (!r) return;
+    const old = r.text;
+    r.text = text; r.editedAt = Date.now(); render();
+    try {
+      await ready(r);
+      if (!r.row) { persistX(); return; }
+      await run('updateNote', r.tab, r.row, r.id, text);
+      saveCache();
+      toast('고쳤습니다', [], 2000);
+    } catch (e) { r.text = old; render(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
+  }
+  // 관찰·지도·상벌점 지우기 (저장 전이면 보내지 않고 버림)
+  async function removeX(k) {
+    const r = byKX(k); if (!r || r.busy) return;
+    r.busy = true;
+    if ($('sheet').classList.contains('open')) closeSheet();
+    try {
+      if (!r.row && r.sending && r.job) { try { await r.job; } catch (e) {} }
+      if (r.row) {
+        if (r.q === 'note') await run('deleteNote', r.tab, r.row, r.id);
+        else await run('deletePoint', r.row, r.name);
+        H.gone.set(nkey(r), Date.now());
+      }
+      r.dead = true;
+      const f = r.q === 'note' ? 'notes' : 'pts';
+      H[f] = H[f].filter(x => x !== r);
+      persistX(); render();
+      toast('지웠습니다', [], 2000);
+    } catch (e) { toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+    finally { r.busy = false; }
+  }
+
+  // ── 19차: 상벌점 메모 ──
+  function ptRow(p) {
+    const s = p.id ? stu(p.id) : null;
+    return `<div class="hr-oweRow ${p.done ? 'done' : ''}"><button class="tx" onclick="HR.pt(${p.k})">
+        <span class="hr-tag ${p.pm === '벌점' ? 'm' : ''}">${esc(p.pm)}</span><b>${s ? noOf(s) + ' ' : ''}${esc(p.name)}</b>
+        <small>${md(p.date)}${p.why ? ' · ' + esc(short(p.why, 24)) : ''}${!p.row && p.failed ? ' · 저장 대기' : ''}</small></button>
+      ${p.done ? '<span class="hr-ok">넣음 ✓</span>' : `<button class="hr-got" onclick="HR.ptDone(${p.k})">넣음</button>`}</div>`;
+  }
+  function openPt(k) {
+    const p = byKX(k); if (!p || p.q !== 'pt') return;
+    const s = p.id ? stu(p.id) : null;
+    H.cardId = '';
+    $('sheet').innerHTML = `
+      <b style="font-size:17px">${s ? noOf(s) + ' ' : ''}${esc(p.name)} · ${md(p.date)}</b>
+      <div style="margin-top:4px;font-size:16px;font-weight:700;color:${p.pm === '벌점' ? 'var(--결과진함)' : 'var(--발표)'}">${esc(p.pm)}${s ? '' : ' <small class="mini">(다른 반)</small>'}</div>
+      <button class="hr-memo" onclick="HR.ptWhy(${k})">${p.why ? esc(p.why) : '<i>사유 쓰기 ✎</i>'}</button>
+      <div class="hr-flags" style="grid-template-columns:1fr">
+        <button class="${p.done ? 'on' : 'need'}" onclick="HR.ptDone(${k}, 1)">학교 시스템 입력 ${p.done ? '완료 ✓' : '전 —'}</button>
+      </div>
+      <div class="row2">
+        <button class="btn" style="color:var(--결과진함)" onclick="HR.ptDel(${k}, this)">지우기</button>
+        ${s ? `<button class="btn" onclick="HR.card('${s.id}')">학생 카드</button>` : ''}
+        <button class="btn pri" onclick="closeSheet()">닫기</button>
+      </div>`;
+    openSheet();
+  }
+  async function setPt(k, key, val, fromPanel) {
+    const p = byKX(k); if (!p) return;
+    const old = p[key];
+    p[key] = val; p.editedAt = Date.now();
+    if (fromPanel) openPt(k);
+    render();
+    try {
+      await ready(p);
+      if (!p.row) { persistX(); return; }
+      if (key === 'done') await run('setPointDone', p.row, p.name, val);
+      else await run('updatePoint', p.row, p.name, val);
+      saveCache();
+    } catch (e) {
+      p[key] = old; render();
+      if (fromPanel && $('sheet').classList.contains('open')) openPt(k);
+      toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+    }
+  }
+  function ptDone(k, fromPanel) {
+    const p = byKX(k); if (!p) return;
+    const v = !p.done;
+    setPt(k, 'done', v, !!fromPanel);
+    if (!fromPanel && v) toast(`${esc(p.name)} ${esc(p.pm)} — <b>시스템에 넣음</b>`, [['되돌리기', () => setPt(k, 'done', false)]], 4000);
+  }
+
+  // ── 25차: 조종례 탭 ──
+  // 시트 '조종례' 탭 줄 [줄번호, 날짜, 구분(조례·종례·개인), 내용, 전달, 출처] 중 오늘 것만.
+  // 12시 전: 조례 → 🔒개인전달 / 12시부터: 종례 → 그날 조례 → 🔒개인전달. 그 아래 일정·칠판·제출물 상자.
+  const JJR_NOON = 12;
+  const jjrHalf = () => new Date().getHours() < JJR_NOON ? 'am' : 'pm';
+  const jjrAll = () => ((H.data && H.data.jjr) || []);
+  const isNoMsg = t => /^전달\s*내용\s*없음$/.test(String(t).trim());
+  function jjrSec(title, kind, list, emptyMsg) {
+    const real = list.filter(r => !isNoMsg(r[3]));
+    const done = real.filter(r => r[4]).length;
+    let n = 0, body;
+    if (!list.length) body = `<div class="mini" style="margin:0 0 6px">${emptyMsg}</div>`;
+    else if (!real.length) body = '<div class="mini" style="margin:0 0 6px">전달내용 없음</div>';
+    else body = real.map(r => `<button class="hr-jl ${r[4] ? 'on' : ''}" onclick="HR.jjr(${r[0]})"><span class="ck">${r[4] ? '✓' : ''}</span>
+      <span class="t">${kind !== '개인' ? `<b>${++n}.</b> ` : ''}${esc(r[3])}</span></button>`).join('');
+    return `<div class="hr-box hr-jjr ${kind === '개인' ? 'pv' : ''}"><h5><span>${title}${real.length ? `<small>${done}/${real.length} 전달</small>` : ''}</span></h5>${body}</div>`;
+  }
+  function renderJjr() {
+    const today = localYMD(), dow = new Date(today + 'T12:00:00').getDay(), half = jjrHalf();
+    const t = jjrAll().filter(r => r[1] === today);
+    const of = k => t.filter(r => r[2] === k).sort((a, b) => a[0] - b[0]);
+    H.jHalf = half;
+    $('hrJjrTitle').innerHTML = `${half === 'am' ? '조례' : '종례'}<small>${md(today)}</small>`;
+    let html = '';
+    if (!t.length && (dow === 0 || dow === 6)) html = '<div class="hr-box"><div class="mini" style="margin:4px 0 6px">주말이라 조종례가 없어요</div></div>';
+    else {
+      const jo = jjrSec('조례', '조례', of('조례'), '아직 안 들어왔어요 · 아침 07:59 작업이 노션 조례를 옮겨 와요 (↻로 다시 받기)<br>늦게 적었으면 Claude에게 \'지금 적은 조례 내용 추가해 줘\'');
+      const pv = of('개인').length ? jjrSec('🔒 개인전달', '개인', of('개인'), '') : '';
+      html = half === 'am' ? jo + pv
+        : jjrSec('종례', '종례', of('종례'), '아직 안 들어왔어요 · 오후 3시 작업이 노션 종례를 옮겨 와요 (↻로 다시 받기)') + jo + pv;
+    }
+    $('hrView').innerHTML = html + classBoxes()
+      + '<div class="mini" style="margin:8px 6px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
+  }
+  async function toggleJjr(row) {
+    const r = jjrAll().find(x => x[0] === row); if (!r) return;
+    const v = !r[4];
+    r[4] = v; H.jEdit.set(row, { v: v, t: Date.now() }); render();
+    try { await run('setJjrDone', row, r[3], v); saveCache(); }
+    catch (e) {
+      r[4] = !v; H.jEdit.delete(row); render();
+      toast(`체크를 저장하지 못했습니다 (인터넷 연결 확인 후 다시 눌러 주세요)<br><small>${esc(e && e.message)}</small>`, [], 5000);
+    }
+  }
+
+  // ── 19차: 기록 목록 (25차: 모아보기 [기록]으로 옮김) ──
+  function renderNote() {
+    const f = H.nf, today = localYMD();
+    // 25차: 모아보기 [기록] 안에서 보이므로 보기 고르기는 화면 맨 위 줄에
+    let html = `<div class="seg hr-nseg">${[['all', '전체'], ['관찰', '관찰'], ['지도', '지도'], ['pt', '상벌점']].map(([v, l]) =>
+      `<button class="${f === v ? 'on' : ''}" onclick="HR.nfilt('${v}')">${l}</button>`).join('')}</div>`;
+    if (f === 'all' || f === 'pt') {
+      const open = H.pts.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
+      const done = H.pts.filter(p => p.done).sort((a, b) => a.date < b.date ? 1 : -1);
+      const recent = done.filter(p => p.date >= addDays(today, -30));
+      html += `<div class="hr-owe pt"><h5>상벌점 메모 · 시스템에 안 넣은 것 ${open.length}건</h5>
+        ${open.length ? open.map(ptRow).join('') : '<div class="mini" style="margin:2px 0 6px">모두 넣었습니다</div>'}
+        ${f === 'pt' && recent.length ? `<h5 style="margin-top:10px;color:var(--sub)">최근 30일 넣은 것</h5>${recent.map(ptRow).join('')}` : ''}
+      </div>`;
+      if (f === 'pt') html += `<div class="mini" style="margin:8px 6px">＋ 버튼 → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
+    }
+    if (f !== 'pt') {
+      const list = H.notes.filter(r => f === 'all' || r.tab === f)
+        .sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.k - a.k);
+      if (!list.length) html += `<div class="empty">아직 ${f === 'all' ? '관찰·지도' : f} 기록 없음<br><small>사진을 누르거나 ＋로 쓰기</small></div>`;
+      let last = '';
+      list.slice(0, 200).forEach(r => {
+        if (r.date !== last) { last = r.date; html += `<div class="grp">${md(r.date)}</div>`; }
+        const s = stu(r.id);
+        html += `<div class="rec">
+          <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
+          <button class="tx" style="text-align:left" onclick="HR.note(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>
+            <span class="hr-tag ${RCOL(r.kind) === 'm' ? 'm' : ''}" style="margin-left:4px">${esc(r.kind)}</span>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+            <div class="full">${esc(r.text)}</div></button>
+        </div>`;
+      });
+      if (list.length > 200) html += '<div class="mini" style="margin:8px 6px">더 오래된 기록은 시트에서 보세요</div>';
+      loadPhotos([...new Set(list.slice(0, 200).map(r => r.id))]);
+    }
+    $('hrView').innerHTML = html;
+  }
+  // ＋: 학생 고르기 (번호순 이름 단추 + 다른 반 학생)
+  function openPick() {
+    H.cardId = '';
+    const list = sortNo(H.data.students);
+    $('sheet').innerHTML = `<b style="font-size:17px">누구를 기록할까요?</b>
+      <div class="hr-pick">${list.map(s => `<button onclick="HR.write('${s.id}','${H.nf === 'pt' ? '벌점' : H.nf === '지도' ? '칭찬' : '행특'}')"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
+      <button class="hr-link" style="width:100%;margin-top:10px" onclick="HR.write('','벌점')">다른 반 학생 (상벌점만) — 이름 직접 입력</button>
+      <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button></div>`;
+    openSheet();
+  }
+
+  // ── 19차: 잠금(PIN) ──
+  // 숫자판으로 4자리. 모드: unlock(풀기) · new(처음 정하기) · change(바꾸기)
+  const PIN = { step: '', buf: '', old: '', first: '', msg: '', busy: false, after: null };
+  function openPin(mode, after) {
+    H.cardId = '';
+    PIN.buf = ''; PIN.old = ''; PIN.first = ''; PIN.msg = ''; PIN.busy = false; PIN.after = after || null;
+    PIN.step = mode === 'change' ? (H.data.pin ? 'old' : 'new1') : (H.data.pin ? 'enter' : 'new1');
+    drawPin();
+    $('toast').classList.remove('show');            // 알림이 숫자판을 가리지 않게
+    openSheet();
+  }
+  function drawPin() {
+    const title = { enter: '잠금 번호 4자리', old: '지금 잠금 번호', new1: H.data.pin ? '새 잠금 번호 4자리' : '처음이에요 · 잠금 번호 4자리를 정해 주세요', new2: '한 번 더 눌러 주세요' }[PIN.step];
+    const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'b'];
+    $('sheet').innerHTML = `<div class="hr-pin">
+      <b style="font-size:16px">🔒 ${title}</b>
+      <div class="mini" style="margin-top:4px">연락처·상담을 ${H.data.lockMin || 30}분 동안 엽니다</div>
+      <div class="hr-dots">${[0, 1, 2, 3].map(i => `<span class="${i < PIN.buf.length ? 'f' : ''}"></span>`).join('')}</div>
+      <div class="msg">${PIN.busy ? '확인 중…' : esc(PIN.msg)}</div>
+      <div class="hr-pad">${keys.map(k => k === 'x' ? '<button class="s" onclick="closeSheet()">닫기</button>'
+        : k === 'b' ? '<button class="s" onclick="HR.pk2(\'b\')">지우기</button>'
+        : `<button onclick="HR.pk2('${k}')">${k}</button>`).join('')}</div>
+    </div>`;
+  }
+  function pinKey(k) {
+    if (PIN.busy) return;
+    if (k === 'b') { PIN.buf = PIN.buf.slice(0, -1); return drawPin(); }
+    if (PIN.buf.length >= 4) return;
+    PIN.buf += k; PIN.msg = '';
+    drawPin();
+    if (PIN.buf.length === 4) setTimeout(pinAct, 120);
+  }
+  async function pinAct() {
+    const v = PIN.buf;
+    if (PIN.step === 'old') { PIN.old = v; PIN.buf = ''; PIN.step = 'new1'; return drawPin(); }
+    if (PIN.step === 'new1') { PIN.first = v; PIN.buf = ''; PIN.step = 'new2'; return drawPin(); }
+    if (PIN.step === 'new2' && v !== PIN.first) { PIN.buf = ''; PIN.step = 'new1'; PIN.msg = '두 번 누른 번호가 달라요. 처음부터 다시'; return drawPin(); }
+    PIN.busy = true; drawPin();
+    try {
+      const res = PIN.step === 'enter' ? await run('unlockHr', v) : await run('setHrPin', PIN.old, v);
+      if (PIN.step !== 'enter') { H.data.pin = true; saveCache(); }
+      gotTicket(res);
+      const after = PIN.after;
+      PIN.busy = false;
+      toast(PIN.step === 'enter' ? `잠금을 풀었습니다 · ${leftMin()}분 동안 유지` : '잠금 번호를 정했습니다 · 지금은 풀린 상태', [], 2500);
+      if (after) { hideSheet(); after(); } else { closeSheet(); render(); }
+    } catch (e) {
+      PIN.busy = false; PIN.buf = '';
+      const m = String(e && e.message || e);
+      if (/NO_PIN/.test(m)) { H.data.pin = false; PIN.step = 'new1'; PIN.msg = '잠금 번호가 아직 없어요'; }
+      else if (PIN.step !== 'enter') { PIN.step = H.data.pin ? 'old' : 'new1'; PIN.msg = m; }
+      else PIN.msg = /맞지|틀려/.test(m) ? m : '확인하지 못했어요 (인터넷 연결 필요) · ' + m;
+      if ($('sheet').classList.contains('open')) drawPin();
+    }
+  }
+  function gotTicket(res) {
+    H.sec = { token: res.token, exp: res.exp, contacts: res.secret.contacts || {}, counsel: res.secret.counsel || [] };
+    try { localStorage.setItem(TKKEY, JSON.stringify({ token: res.token, exp: res.exp })); } catch (e) {}
+  }
+  // 앱을 다시 열었을 때 30분 안이면 번호 없이 잠긴 자료를 다시 받음
+  async function fetchSecret() {
+    let t = null;
+    try { t = JSON.parse(localStorage.getItem(TKKEY) || 'null'); } catch (e) {}
+    if (!t || !t.token || !(t.exp > Date.now())) return;
+    try {
+      const sec = await run('getHrSecret', t.token);
+      H.sec = { token: t.token, exp: t.exp, contacts: sec.contacts || {}, counsel: sec.counsel || [] };
+      if (H.cardId && $('sheet').classList.contains('open')) openCard(H.cardId, true);
+      if (H.tab === 'stu') render();
+    } catch (e) { if (isLocked(e)) lockNow(true); }
+  }
+  function lockNow(quiet) {
+    H.sec = null;
+    try { localStorage.removeItem(TKKEY); } catch (e) {}
+    if (H.cardId && $('sheet').classList.contains('open')) openCard(H.cardId, true);
+    if (H.data) render();
+    if (!quiet) toast('🔒 연락처·상담을 잠갔습니다', [], 2000);
+  }
+  // 상담 요약 고치기·지우기 (잠금 풀린 동안만)
+  function csEdit(row) {
+    if (!unlocked()) return lockNow(true);
+    const c = H.sec.counsel.find(x => x[0] === row); if (!c) return;
+    const id = c[2];
+    H.cardId = '';
+    hideSheet();
+    askContent(`${c[3]} 상담 요약 (${c[5] || ''}${c[1] ? ' ' + md(c[1]) : ''})`, c[7], async t => {
+      const old = c[7]; c[7] = t;
+      try { await run('updateCounsel', H.sec.token, row, id, t); toast('상담 요약을 고쳤습니다', [], 2000); }
+      catch (e) { c[7] = old; if (isLocked(e)) lockNow(true); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
+    }, async () => {
+      try {
+        await run('deleteCounsel', H.sec.token, row, id);
+        H.sec.counsel = H.sec.counsel.filter(x => x !== c);
+        toast('상담 기록을 지웠습니다', [], 2000);
+      } catch (e) { if (isLocked(e)) lockNow(true); toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+    });
+  }
+
+  // ── 20차: [수업] 방으로 넘어갈 때 부름 → 연락처·상담을 바로 다시 잠금 (전자칠판에 띄울 때 대비) ──
+  function leave() {
+    H.subs.filter(x => x.dirty && !x.saving).forEach(x => saveSub(x.k));   // 덜 보낸 제출물 체크는 바로 보냄
+    if (!H.sec) return;
+    lockNow(true);
+    toast('🔒 수업 방으로 넘어가며 연락처·상담을 잠갔습니다', [], 2500);
+  }
+
+  // ── 20차: 학급 일정 (시트 '일정' 탭: 날짜|제목|종류|메모) ──
+  const SHOW_SCHED = true;    // 21차: 다시 켬. 일정은 조례의 ㅇㅈ 줄을 아침 작업이 시트 '일정' 탭에 넣음 (false면 상자 숨김)
+  const SKINDS = ['시험', '행사', '마감', '기타'];
+  const dleft = d => Math.round((new Date(d + 'T12:00:00') - new Date(localYMD() + 'T12:00:00')) / 86400000);
+  const dTag = d => { const n = dleft(d); return n === 0 ? '오늘' : n === 1 ? '내일' : n > 0 ? 'D-' + n : (-n) + '일 전'; };
+  const schedList = () => ((H.data && H.data.sched) || []).filter(x => x && x[1] && x[2]);
+  function schedLine(x) {
+    const n = dleft(x[1]);
+    return `<button class="hr-sc" onclick="HR.sched(${x[0]})"><span class="d ${n <= 1 ? 'now' : ''}">${dTag(x[1])}</span>
+      <span class="t"><span class="hr-tag ${x[3] === '시험' || x[3] === '마감' ? 'm' : ''}">${esc(x[3] || '기타')}</span>${esc(x[2])}<small>${md(x[1])}${x[4] ? ' · ' + esc(x[4]) : ''}</small></span></button>`;
+  }
+  // 오늘 화면 상자: 오늘부터 14일 안 일정 (없으면 한 줄)
+  function schedBox() {
+    const today = localYMD(), end = addDays(today, 14);
+    const list = schedList().filter(x => x[1] >= today && x[1] <= end).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] - b[0]);
+    return `<div class="hr-box"><h5><span>학급 일정 · 2주 안 ${list.length}건</span>
+      <button onclick="HR.copySched()">복사</button><button onclick="HR.schedAll()">전체</button><button onclick="HR.sched(0)">＋</button></h5>
+      ${list.length ? list.map(schedLine).join('') : '<div class="mini" style="margin:0 0 6px">2주 안 일정 없음 · 조례에 ㅇㅈ 로 적거나 ＋로 넣기</div>'}</div>`;
+  }
+  function openSchedAll() {
+    H.cardId = '';
+    const today = localYMD();
+    const all = schedList();
+    const up = all.filter(x => x[1] >= today).sort((a, b) => a[1] < b[1] ? -1 : 1);
+    const past = all.filter(x => x[1] < today).sort((a, b) => a[1] < b[1] ? 1 : -1).slice(0, 60);
+    $('sheet').innerHTML = `<b style="font-size:17px">학급 일정</b>
+      <div class="hr-box" style="margin:10px 0 0"><h5><span>다가오는 일정 ${up.length}건</span><button onclick="HR.sched(0)">＋ 일정</button></h5>
+        ${up.length ? up.map(schedLine).join('') : '<div class="mini" style="margin:0 0 6px">없음</div>'}</div>
+      ${past.length ? `<div class="hr-box" style="margin:10px 0 0;opacity:.75"><h5><span>지난 일정</span></h5>${past.map(schedLine).join('')}</div>` : ''}
+      <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button></div>`;
+    openSheet();
+  }
+  // 일정 쓰기·고치기 창. row 0 = 새 일정
+  const SC = { row: 0, kind: '행사' };
+  function openSched(row) {
+    H.cardId = '';
+    const x = row ? schedList().find(y => y[0] === row) : null;
+    if (row && !x) return;
+    SC.row = row || 0; SC.kind = x ? (x[3] || '기타') : '행사';
+    $('sheet').innerHTML = `<b style="font-size:17px">${x ? '일정 고치기' : '새 학급 일정'}</b>
+      <label class="hr-in">날짜<input class="hr-nm" id="hrScD" type="date" value="${x ? x[1] : localYMD()}" style="margin-top:4px"></label>
+      <div class="hr-opts" id="hrSk" style="margin-top:10px">${SKINDS.map(k =>
+        `<button class="w ${SC.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.skind('${k}')">${k}</button>`).join('')}</div>
+      <input class="hr-nm" id="hrScT" maxlength="100" placeholder="제목 (예: 기말고사, 학급 사진 촬영)" value="${x ? esc(x[2]) : ''}">
+      <input class="hr-nm" id="hrScM" maxlength="200" placeholder="메모 (없어도 됨)" value="${x ? esc(x[4] || '') : ''}">
+      <div class="row2">
+        ${x ? '<button class="btn" style="color:var(--결과진함)" onclick="HR.sdel(this)">지우기</button>' : ''}
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn pri" onclick="HR.ssave()">저장</button>
+      </div>`;
+    openSheet();
+    if (!x) setTimeout(() => { const t = $('hrScT'); if (t) t.focus(); }, 200);
+  }
+  async function saveSched() {
+    const rec = { uid: newUid(), date: ($('hrScD').value || '').trim(), title: ($('hrScT').value || '').trim(),
+                  kind: SC.kind, memo: ($('hrScM').value || '').trim() };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rec.date)) { toast('날짜를 골라 주세요', [], 2500); return; }
+    if (!rec.title) { toast('제목을 적어 주세요', [], 2500); return; }
+    const row = SC.row;
+    closeSheet();
+    const list = H.data.sched || (H.data.sched = []);
+    const old = row ? list.find(y => y[0] === row) : null;
+    const backup = old ? old.slice() : null;
+    let tmp = null;
+    if (old) { old[1] = rec.date; old[2] = rec.title; old[3] = rec.kind; old[4] = rec.memo; }
+    else { tmp = [-(++K), rec.date, rec.title, rec.kind, rec.memo]; list.push(tmp); }   // 저장 전 임시 줄(음수 번호)
+    render();
+    try {
+      if (old) await run('updateSched', row, backup[2], rec);
+      else { const res = await run('addSched', rec); tmp[0] = res.row; }
+      saveCache(); render();
+      toast(`일정 <b>${esc(rec.title)}</b> 저장됨`, [], 2000);
+    } catch (e) {
+      if (old) backup.forEach((v, i) => { old[i] = v; }); else H.data.sched = list.filter(y => y !== tmp);
+      render();
+      toast(`일정을 저장하지 못했습니다 (인터넷 연결 확인)<br><small>${esc(e && e.message)}</small>`, [], 6000);
+    }
+  }
+  async function delSched() {
+    const row = SC.row;
+    const x = schedList().find(y => y[0] === row); if (!x) return;
+    closeSheet();
+    try {
+      await run('deleteSched', row, x[2]);
+      H.data.sched = H.data.sched.filter(y => y !== x);
+      saveCache(); render();
+      toast('일정을 지웠습니다', [], 2000);
+    } catch (e) { toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+  }
+
+  // ── 20차: 제출물 (시트 '제출물' 탭: 제출물|마감|미제출|학생 이름별 체크) ──
+  // 휴대폰은 이름 → 냄(true) 표로 들고 있다가, 누를 때마다 0.9초 뒤 그 제출물 한 줄을 통째로 보냄
+  function mergeSubs(sd) {
+    if (!sd) return;
+    const names = sd.names || [];
+    const fresh = (sd.items || []).map(a => {
+      const got = {};
+      names.forEach((n, i) => { if (n) got[n] = !!(a[3] || [])[i]; });
+      return { k: ++K, row: a[0], title: a[1], due: a[2] || '', got: got };
+    });
+    fresh.forEach(r => {
+      const loc = H.subs.find(x => x.row === r.row && x.title === r.title);
+      if (loc) { r.k = loc.k; if (loc.dirty || loc.saving) { r.got = loc.got; r.dirty = loc.dirty; r.saving = loc.saving; } }
+    });
+    H.subs = fresh.concat(H.subs.filter(x => !x.row));
+  }
+  function subsOut() {
+    const names = [...new Set(H.subs.reduce((a, x) => a.concat(Object.keys(x.got)), []))];
+    return { names: names, items: H.subs.filter(x => x.row).map(x => [x.row, x.title, x.due, names.map(n => !!x.got[n])]) };
+  }
+  const byKS = k => H.subs.find(x => x.k === k);
+  const subMiss = x => sortNo(H.data.students).filter(s => !x.got[s.name]);
+  // 오늘 화면 상자: 안 낸 학생이 남은 제출물 (마감 60일 지난 것은 뺌)
+  function subBox() {
+    const today = localYMD(), from = addDays(today, -60);
+    const open = H.subs.filter(x => (!x.due || x.due >= from) && subMiss(x).length)
+      .sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : (a.due || '9') > (b.due || '9') ? 1 : a.row - b.row);
+    return `<div class="hr-box"><h5><span>제출물 · 덜 걷힌 것 ${open.length}건</span>
+      ${H.subs.length ? '<button onclick="HR.subsAll()">전체</button>' : ''}<button onclick="HR.subNew()">＋ 제출물</button></h5>
+      ${open.length ? open.map(subLine).join('') : '<div class="mini" style="margin:0 0 6px">덜 걷힌 제출물 없음</div>'}</div>`;
+  }
+  function subLine(x) {
+    const miss = subMiss(x).length;
+    const late = x.due && x.due < localYMD();
+    return `<button class="hr-sc" onclick="HR.sub(${x.k})"><span class="d ${x.due && dleft(x.due) <= 1 ? 'now' : ''}">${x.due ? (late ? '지남' : dTag(x.due)) : '마감 ?'}</span>
+      <span class="t">${esc(x.title)}${x.due ? `<small>${md(x.due)}</small>` : ''}${x.dirty || x.saving ? '<small>저장 중…</small>' : ''}</span>
+      <span class="n ${miss ? '' : 'ok'}">${miss ? '안 냄 ' + miss : '다 냄'}</span></button>`;
+  }
+  function openSubsAll() {
+    H.cardId = '';
+    const list = H.subs.slice().sort((a, b) => (a.due || '0') < (b.due || '0') ? 1 : -1);
+    $('sheet').innerHTML = `<b style="font-size:17px">제출물 전체 ${list.length}건</b>
+      <div class="hr-box" style="margin:10px 0 0"><h5><span>마감 늦은 것부터</span><button onclick="HR.subNew()">＋ 제출물</button></h5>
+      ${list.length ? list.map(subLine).join('') : '<div class="mini" style="margin:0 0 6px">없음</div>'}</div>
+      <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button></div>`;
+    openSheet();
+  }
+  // 체크 패널: 이름 단추를 누르면 냄 ↔ 안 냄
+  function openSub(k) {
+    const x = byKS(k); if (!x) return;
+    H.cardId = '';
+    const list = sortNo(H.data.students);
+    const miss = subMiss(x).length;
+    $('sheet').innerHTML = `<b style="font-size:17px">${esc(x.title)}</b>
+      <span class="mini" style="margin-left:6px">${x.due ? '마감 ' + md(x.due) + ' · ' + dTag(x.due) : '마감 없음'}</span>
+      <div class="mini" id="hrSubCnt" style="margin-top:6px">${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장</div>
+      <div class="hr-sub" id="hrSubG">${list.map((s, i) => `<button class="${x.got[s.name] ? 'on' : ''}" onclick="HR.subT(${k},${i})"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
+      <div class="row2">
+        <button class="btn" onclick="HR.subAll(${k})">${miss ? '모두 냄' : '모두 안 냄'}</button>
+        <button class="btn" onclick="HR.subEdit(${k})">이름·마감 고치기</button>
+      </div>
+      <div class="row2">
+        <button class="btn" style="color:var(--결과진함)" onclick="HR.subDel(${k}, this)">지우기</button>
+        <button class="btn pri" onclick="closeSheet()">닫기</button>
+      </div>`;
+    openSheet();
+  }
+  function toggleSub(k, i) {
+    const x = byKS(k); if (!x || !x.row) return;
+    const s = sortNo(H.data.students)[i]; if (!s) return;
+    x.got[s.name] = !x.got[s.name];
+    const b = $('hrSubG') && $('hrSubG').children[i];
+    if (b) b.classList.toggle('on', !!x.got[s.name]);
+    subChanged(x);
+  }
+  function subAll(k) {
+    const x = byKS(k); if (!x || !x.row) return;
+    const v = subMiss(x).length > 0;
+    H.data.students.forEach(s => { x.got[s.name] = v; });
+    subChanged(x);
+    openSub(k);
+  }
+  function subChanged(x) {
+    const miss = subMiss(x).length;
+    if ($('hrSubCnt')) $('hrSubCnt').innerHTML = `${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장`;
+    x.dirty = true;
+    clearTimeout(x.timer);
+    x.timer = setTimeout(() => saveSub(x.k), 900);
+  }
+  async function saveSub(k) {
+    const x = byKS(k); if (!x || !x.row || x.saving) return;
+    clearTimeout(x.timer);
+    const names = H.data.students.map(s => s.name);
+    const vals = names.map(n => !!x.got[n]);
+    x.dirty = false; x.saving = true;
+    try {
+      await run('setSubRow', x.row, x.title, names, vals);
+      x.saving = false;
+      saveCache();
+      if (x.dirty) { x.timer = setTimeout(() => saveSub(k), 300); return; }   // 보내는 동안 또 누른 것은 한 번 더 보냄
+      if (!$('sheet').classList.contains('open') && H.tab === 'jjr') render();   // 25차: 제출물 상자는 조종례 탭에
+    } catch (e) {
+      x.saving = false; x.dirty = true;
+      toast(`제출물 체크를 저장하지 못했습니다<br><small>${esc(e && e.message)}</small>`, [['다시', () => saveSub(k)]], 8000);
+    }
+  }
+  // 새 제출물·이름 고치기 창. k 0 = 새로
+  const SB = { k: 0 };
+  function openSubForm(k) {
+    const x = k ? byKS(k) : null;
+    SB.k = k || 0;
+    H.cardId = '';
+    $('sheet').innerHTML = `<b style="font-size:17px">${x ? '제출물 고치기' : '새 제출물'}</b>
+      <input class="hr-nm" id="hrSbT" maxlength="60" placeholder="제출물 이름 (예: 진로 활동지, 가정통신문 회신)" value="${x ? esc(x.title) : ''}">
+      <label class="hr-in">마감<input class="hr-nm" id="hrSbD" type="date" value="${x ? x.due : addDays(localYMD(), 3)}" style="margin-top:4px"></label>
+      <div class="mini">시트 제출물 탭에 한 줄로 저장 · 학생 이름 칸은 시트가 채움</div>
+      <div class="row2">
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn pri" onclick="HR.subSave()">저장</button>
+      </div>`;
+    openSheet();
+    if (!x) setTimeout(() => { const t = $('hrSbT'); if (t) t.focus(); }, 200);
+  }
+  async function saveSubForm() {
+    const title = ($('hrSbT').value || '').trim(), due = ($('hrSbD').value || '').trim();
+    if (!title) { toast('제출물 이름을 적어 주세요', [], 2500); return; }
+    const x = SB.k ? byKS(SB.k) : null;
+    closeSheet();
+    try {
+      if (x) {
+        await run('updateSub', x.row, x.title, { title: title, due: due });
+        x.title = title; x.due = due;
+        saveCache(); render();
+        toast('제출물을 고쳤습니다', [], 2000);
+      } else {
+        toast('제출물 만드는 중…', [], 0);
+        const res = await run('addSub', { uid: newUid(), title: title, due: due });
+        const n = { k: ++K, row: res.row, title: title, due: due, got: {} };
+        H.subs.push(n);
+        saveCache(); render();
+        toast(`제출물 <b>${esc(title)}</b> 만들었습니다 · 낸 학생을 눌러 주세요`, [], 2500);
+        openSub(n.k);
+      }
+    } catch (e) { toast(`저장하지 못했습니다 (인터넷 연결 확인)<br><small>${esc(e && e.message)}</small>`, [], 6000); }
+  }
+  async function delSub(k) {
+    const x = byKS(k); if (!x) return;
+    closeSheet();
+    try {
+      await run('deleteSub', x.row, x.title);
+      H.subs = H.subs.filter(y => y !== x);
+      saveCache(); render();
+      toast('제출물을 지웠습니다', [], 2000);
+    } catch (e) { toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+  }
+
+  // ── 20차: 모아보기 탭 ──
+  // 학급 일정 → 칠판 전달사항 → 제출물 상자 (22차: 모아보기 맨 위 → 25차: 조종례 탭 아래로)
+  function classBoxes() { return (SHOW_SCHED ? schedBox() : '') + boardBox() + subBox(); }
+  function renderSum() {
+    $('hrSmA').classList.toggle('on', H.sm === 'att');
+    $('hrSmR').classList.toggle('on', H.sm === 'rec');
+    $('hrSmN').classList.toggle('on', H.sm === 'note');
+    $('hrSumAtt').style.display = H.sm === 'att' ? 'contents' : 'none';
+    $('hrSumRec').style.display = H.sm === 'rec' ? 'flex' : 'none';
+    $('hrSumSp').style.display = H.sm === 'note' ? '' : 'none';
+    $('hrSumPlus').style.display = H.sm === 'note' ? '' : 'none';
+    if (H.sm === 'rec') return renderRecSum();
+    if (H.sm === 'note') return renderNote();
+    if (!H.smon) H.smon = localYMD().slice(0, 7);
+    $('hrSmon').textContent = `${H.smon.slice(0, 4)}.${+H.smon.slice(5)}월`;
+    const list = sortNo(H.data.students);
+    const inMon = H.att.filter(r => r.date.slice(0, 7) === H.smon);
+    const cnt = (rs, k) => rs.filter(r => r.kind === k);
+    const cell = rs => {
+      const mi = rs.filter(r => r.why === '미인정').length;
+      return `<td class="${rs.length ? '' : 'z'}">${rs.length || '·'}${mi ? `<small class="mi">미인정${mi}</small>` : ''}</td>`;
+    };
+    let html = `<table class="hr-stat"><tr><th style="text-align:left">${+H.smon.slice(5)}월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>미증빙</th><th>미입력</th></tr>
+      <tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(inMon, k))).join('')}<td class="${inMon.filter(owe).length ? '' : 'z'}">${inMon.filter(owe).length}</td><td class="${inMon.filter(r => !r.nice).length ? '' : 'z'}">${inMon.filter(r => !r.nice).length}</td></tr>`;
+    list.forEach(s => {
+      const rs = inMon.filter(r => r.id === s.id);
+      html += `<tr class="go" onclick="HR.card('${s.id}')"><td class="nm"><small>${noOf(s)}</small>${esc(s.name)}</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}
+        <td class="${rs.filter(owe).length ? '' : 'z'}">${rs.filter(owe).length}</td><td class="${rs.filter(r => !r.nice).length ? '' : 'z'}">${rs.filter(r => !r.nice).length}</td></tr>`;
+    });
+    html += '</table>';
+    // 학년도(3월~다음 해 2월) 월별 합계
+    const y = +H.smon.slice(0, 4), m = +H.smon.slice(5);
+    const ay = m >= 3 ? y : y - 1;
+    const months = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2].map(mm => `${mm >= 3 ? ay : ay + 1}-${String(mm).padStart(2, '0')}`);
+    html += `<div class="hr-sec" style="margin:18px 4px 2px">${ay}학년도 월별 합계</div>
+      <table class="hr-stat"><tr><th style="text-align:left">월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>계</th></tr>`;
+    const yAll = [];
+    months.forEach(mo => {
+      const rs = H.att.filter(r => r.date.slice(0, 7) === mo);
+      yAll.push(...rs);
+      if (mo > localYMD().slice(0, 7) && !rs.length) return;            // 아직 안 온 달은 뺌
+      html += `<tr class="go" onclick="HR.smon(${(+mo.slice(0, 4) - y) * 12 + (+mo.slice(5) - m)})"><td class="nm">${+mo.slice(5)}월</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}<td class="${rs.length ? '' : 'z'}">${rs.length}</td></tr>`;
+    });
+    html += `<tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(yAll, k))).join('')}<td>${yAll.length}</td></tr></table>
+      <div class="mini" style="margin:8px 6px">학생 줄을 누르면 학생 카드 · 달 줄을 누르면 그 달로 · 출석부 서명·나이스 마감 확인용</div>`;
+    $('hrView').innerHTML = html;
+  }
+  // 학생부: 영역별(행특·자율·진로) 학년도 기록을 학생마다 모아서 보기 + 복사
+  function recSumOf(id) {
+    const R = ranges(localYMD());
+    return H.notes.filter(r => r.id === id && r.kind === H.sarea && r.date >= R.year[0] && r.date <= R.year[1])
+      .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
+  }
+  function renderRecSum() {
+    ['행특', '자율', '진로'].forEach((a, i) => $('hrSa' + i).classList.toggle('on', H.sarea === a));
+    const list = sortNo(H.data.students);
+    const per = list.map(s => [s, recSumOf(s.id)]);
+    const none = per.filter(p => !p[1].length).length;
+    let html = `<div class="hr-sum">${esc(H.sarea)} · 올해 기록 <b>${per.reduce((a, p) => a + p[1].length, 0)}</b>건 · 기록 없는 학생 <b>${none}</b>명</div>`;
+    html += per.map(([s, rs]) => `<div class="hr-rs ${rs.length ? '' : 'none'}">
+        <div class="h"><span><small>${noOf(s)}</small> ${esc(s.name)} <small>${rs.length ? rs.length + '건' : '기록 없음'}</small></span>
+          ${rs.length ? `<button onclick="HR.copyRec('${s.id}')">복사</button>` : `<button onclick="HR.write('${s.id}','${H.sarea}')">＋ 쓰기</button>`}</div>
+        ${rs.map(r => `<button class="l" onclick="HR.note(${r.k})"><small>${md(r.date)}</small>${esc(r.text)}</button>`).join('')}
+      </div>`).join('');
+    html += `<div class="mini" style="margin:10px 6px">[복사] = 그 학생 ${esc(H.sarea)} 기록을 날짜순으로 복사 → 학생부 초안 쓸 때 붙여 넣기</div>`;
+    $('hrView').innerHTML = html;
+  }
+  function copyRec(id) {
+    const s = stu(id); if (!s) return;
+    const text = recSumOf(id).map(r => `${md(r.date)} ${r.text}`).join('\n');
+    const done = ok => toast(ok ? `${esc(s.name)} ${esc(H.sarea)} 기록을 복사했습니다` : '복사하지 못했습니다 · 길게 눌러 직접 복사해 주세요', [], 2500);
+    const old = () => {
+      const t = document.createElement('textarea');
+      t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove(); done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), old);
+    else old();
+  }
+
+  // ── 21차: 전자칠판 Keep에 붙일 글 복사 ──
+  function copyText(text, okMsg) {
+    const done = ok => toast(ok ? okMsg : '복사하지 못했습니다 · 다시 눌러 주세요', [], 2500);
+    const old = () => {
+      const t = document.createElement('textarea');
+      t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+      document.body.appendChild(t); t.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      t.remove(); done(ok);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => done(true), old);
+    else old();
+  }
+  // [일정 복사]: 오늘부터 한 달(31일) 일정, 날짜순. 예: 12/23(수) 방학식 · 11:00 점심 후 하교
+  function copySched() {
+    const today = localYMD(), end = addDays(today, 31);
+    const list = schedList().filter(x => x[0] > 0 && x[1] >= today && x[1] <= end)
+      .sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] - b[0]);
+    if (!list.length) { toast('앞으로 한 달 일정이 없습니다', [], 2500); return; }
+    copyText(list.map(x => `${md(x[1])} ${x[2]}${x[4] ? ' · ' + x[4] : ''}`).join('\n'),
+      `일정 ${list.length}건 복사 · Keep [일정]에 전체 바꿔 붙여넣기`);
+  }
+  // 칠판 전달사항: '까지'가 있으면 그날까지, 없으면 '까지 없는 줄 중 가장 최근 날짜(지운 줄 포함)'의 줄만 보임
+  const boardAll = () => ((H.data && H.data.board) || []);
+  function boardNow() {
+    const today = localYMD();
+    const all = boardAll();
+    const maxD = all.filter(b => !b[3]).reduce((m, b) => b[1] > m ? b[1] : m, '');
+    return all.filter(b => !b[4] && (b[3] ? b[3] >= today : b[1] === maxD)).sort((a, b) => a[0] - b[0]);
+  }
+  function copyBoard() {
+    const list = boardNow();
+    if (!list.length) { toast('지금 칠판 전달사항이 없습니다', [], 2500); return; }
+    copyText(list.map(b => b[2]).join('\n'), `전달사항 ${list.length}줄 복사 · Keep [전달사항]에 전체 바꿔 붙여넣기`);
+  }
+  function boardBox() {
+    const list = boardNow();
+    return `<div class="hr-box"><h5><span>칠판 전달사항 ${list.length}줄</span>
+      <button onclick="HR.copyBoard()">복사</button><button onclick="HR.boardNew()">＋</button></h5>
+      ${list.length ? list.map(b => `<div class="hr-sc"><span class="t" style="white-space:normal">${esc(b[2])}${b[3] ? `<small>~${md(b[3])}</small>` : ''}</span>
+        ${b[0] > 0 ? `<button class="hr-x" onclick="HR.boardDel(${b[0]}, this)">✕</button>` : '<small class="mini" style="margin:0">저장 중</small>'}</div>`).join('')
+        : '<div class="mini" style="margin:0 0 6px">조례에 ㅈㄷ 로 적거나 ＋로 넣기</div>'}</div>`;
+  }
+  function openBoardNew() {
+    H.cardId = '';
+    $('sheet').innerHTML = `<b style="font-size:17px">칠판 전달사항 더하기</b>
+      <textarea id="txt" maxlength="300" placeholder="예: 방학까지 마지막 힘내자!"></textarea>
+      <label class="hr-in">까지 (비우면 다음 새 전달사항이 나올 때까지)<input class="hr-nm" id="hrBdU" type="date" style="margin-top:4px"></label>
+      <div class="row2">
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn pri" onclick="HR.boardSave()">저장</button>
+      </div>`;
+    openSheet();
+    setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
+  }
+  async function saveBoard() {
+    const text = ($('txt').value || '').trim(), until = ($('hrBdU').value || '').trim();
+    if (!text) { toast('내용을 적어 주세요', [], 2500); return; }
+    closeSheet();
+    const list = H.data.board || (H.data.board = []);
+    const tmp = [-(++K), localYMD(), text, until, false];
+    list.push(tmp); render();
+    try {
+      const res = await run('addBoard', { uid: newUid(), text: text, until: until });
+      tmp[0] = res.row; tmp[1] = res.date;
+      saveCache(); render();
+      toast('칠판 전달사항을 더했습니다', [], 2000);
+    } catch (e) {
+      H.data.board = list.filter(b => b !== tmp); render();
+      toast(`저장하지 못했습니다 (인터넷 연결 확인)<br><small>${esc(e && e.message)}</small>`, [], 6000);
+    }
+  }
+  async function delBoard(row, btn) {
+    if (!btn.dataset.ask) { btn.dataset.ask = '1'; btn.textContent = '지울까요?'; return; }
+    const b = boardAll().find(x => x[0] === row); if (!b) return;
+    b[4] = true; render();
+    try { await run('delBoard', row, b[2]); saveCache(); toast('칠판 전달사항을 내렸습니다', [], 2000); }
+    catch (e) { b[4] = false; render(); toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+  }
+
+  // ── 탭 바꾸기 ──
+  function tab(t) {
+    H.tab = t;
+    [['today', 'Today'], ['att', 'Att'], ['jjr', 'Jjr'], ['stu', 'Stu'], ['sum', 'Sum']].forEach(([k, n]) => {
+      $('hrTab' + n).classList.toggle('on', t === k);
+      $('hrBar' + n).style.display = t === k ? '' : 'none';
+    });
+    window.scrollTo(0, 0);
+    render();
+    if (Date.now() - H.loadedAt > 60000 && !H.fromCache) load(true);
+  }
+
+  // 우리반 방을 처음 열 때: 저장본 먼저 → 서버 자료. 다시 열 때: 10분 넘었으면 조용히 새로 받기
+  function show() {
+    if (!H.inited) { H.inited = true; showCached(); load(); return; }
+    render();
+    if (Date.now() - H.loadedAt > 10 * 60000) load(true);
+  }
+  async function reload() {
+    toast('새로 불러오는 중…', [], 0);
+    const ok = await load(true);
+    toast(ok ? '최신 출결로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !H.data || !vis()) return;
+    // 25차: 조종례 탭은 아침·오후 작업이 넣은 줄을 바로 봐야 하므로 2분만 지나도 새로 받음
+    const stale = H.tab === 'jjr' ? 2 * 60000 : 10 * 60000;
+    if (Date.now() - H.loadedAt > stale) load(true); else { retry(); if (H.tab === 'jjr' && H.jHalf !== jjrHalf()) render(); }
+  });
+  window.addEventListener('online', () => { if (!H.data) return; if (H.fromCache) load(true); else retry(); });
+  // 19차: 잠금 30분이 지나면 자동으로 다시 잠금 (20초마다 확인)
+  setInterval(() => {
+    if (H.sec && !(H.sec.exp > Date.now())) { lockNow(true); if (vis()) toast('🔒 30분이 지나 연락처·상담을 다시 잠갔습니다', [], 3000); }
+  }, 20000);
+  setInterval(() => {
+    if (document.visibilityState !== 'visible' || !H.data || !H.inited) return;
+    if (H.fromCache) load(true); else if (unsaved().length) retry();
+    // 25차: 12시가 지나면 조례 → 종례 화면으로 (패널이 열려 있으면 다음 번에)
+    if (vis() && H.tab === 'jjr' && H.jHalf && H.jHalf !== jjrHalf() && !$('sheet').classList.contains('open')) render();
+  }, 60000);
+
+  // 화면의 onclick="HR.○○()"에서 부르는 것들
+  return {
+    show, tab, reload, retry,
+    att: id => { if ($('sheet').classList.contains('open')) { hideSheet(); } openAtt(id); },
+    card: id => { if ($('sheet').classList.contains('open')) { hideSheet(); } openCard(id); },
+    rec: k => { if ($('sheet').classList.contains('open')) { hideSheet(); } openRec(k); },
+    pday: n => {
+      const nd = addDays(P.date, n);
+      if (nd > addDays(localYMD(), 60) || nd < addDays(localYMD(), -180)) return;
+      P.date = nd; drawAtt();
+    },
+    pk: k => { P.kind = k; P.why = ''; P.per = []; drawAtt(); },
+    pw: w => { P.why = w; P.per = []; if (P.kind === '결석') return saveAtt(); drawAtt(); },
+    pp: p => {
+      if (P.kind === '결과') { P.per = P.per.includes(p) ? P.per.filter(x => x !== p) : P.per.concat(p); return drawAtt(); }
+      P.per = [p]; saveAtt();
+    },
+    psave: () => { if (P.per.length) saveAtt(); },
+    flag: (k, key) => setFlag(k, key, undefined, true),
+    got,
+    memo: k => { const r = byK(k); if (r) { hideSheet(); askContent(`${r.name} ${lab(r)} 메모`, r.memo, t => setMemo(k, t)); } },
+    del: (k, btn) => {
+      if (btn.dataset.ask) return removeAtt(k);
+      btn.dataset.ask = '1'; btn.textContent = '정말 지울까요?';
+    },
+    more: (i, btn) => { const el = $('hrCs' + i); if (el) { el.classList.toggle('cut'); btn.textContent = el.classList.contains('cut') ? '더 보기' : '접기'; } },
+    mon: n => {
+      const [y, m] = H.mon.split('-').map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      H.mon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      render();
+    },
+    filt: f => { H.filt = f; render(); },
+    // 19차
+    write: (id, k, fromPanel) => { const d = fromPanel ? P.date : ''; if ($('sheet').classList.contains('open')) hideSheet(); openWrite(id, k, d); },
+    wk: pickKind, ww: pickWho, wsave: saveWrite,
+    note: k => { if ($('sheet').classList.contains('open')) hideSheet(); openNote(k); },
+    pt: k => { if ($('sheet').classList.contains('open')) hideSheet(); openPt(k); },
+    ptDone, ptWhy: k => { const p = byKX(k); if (p) { hideSheet(); askContent(`${p.name} ${p.pm} 사유`, p.why, t => setPt(k, 'why', t)); } },
+    ptDel: (k, btn) => { if (btn.dataset.ask) return removeX(k); btn.dataset.ask = '1'; btn.textContent = '정말 지울까요?'; },
+    nfilt: f => { H.nf = f; window.scrollTo(0, 0); render(); },
+    pick: () => { if (H.data) openPick(); },
+    unlock: id => { if ($('sheet').classList.contains('open')) hideSheet(); openPin('unlock', () => openCard(id)); },
+    pinChange: () => openPin('change'),
+    pk2: pinKey,
+    lockNow: () => lockNow(false),
+    csEdit,
+    // 20차
+    leave,
+    sched: k => { if ($('sheet').classList.contains('open')) hideSheet(); openSched(k); },
+    schedAll: () => { if ($('sheet').classList.contains('open')) hideSheet(); openSchedAll(); },
+    skind: k => { SC.kind = k; document.querySelectorAll('#hrSk button').forEach(b => b.classList.toggle('on', b.dataset.k === k)); },
+    ssave: saveSched,
+    sdel: (btn) => { if (btn.dataset.ask) return delSched(); btn.dataset.ask = '1'; btn.textContent = '정말 지울까요?'; },
+    sub: k => { if ($('sheet').classList.contains('open')) hideSheet(); openSub(k); },
+    subNew: () => { if ($('sheet').classList.contains('open')) hideSheet(); openSubForm(0); },
+    subEdit: k => { hideSheet(); openSubForm(k); },
+    subSave: saveSubForm,
+    subDel: (k, btn) => { if (btn.dataset.ask) return delSub(k); btn.dataset.ask = '1'; btn.textContent = '정말 지울까요?'; },
+    subT: (k, i) => toggleSub(k, i),
+    subAll: k => subAll(k),
+    subsAll: () => { if ($('sheet').classList.contains('open')) hideSheet(); openSubsAll(); },
+    smode: m => { H.sm = m; window.scrollTo(0, 0); render(); },
+    smon: n => {
+      const [y, m] = H.smon.split('-').map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      H.smon = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      render();
+    },
+    sarea: a => { H.sarea = a; window.scrollTo(0, 0); render(); },
+    copyRec: id => copyRec(id),
+    // 21차
+    copySched, copyBoard,
+    boardNew: () => { if ($('sheet').classList.contains('open')) hideSheet(); openBoardNew(); },
+    boardSave: saveBoard,
+    boardDel: (row, btn) => delBoard(row, btn),
+    // 25차
+    jjr: row => toggleJjr(row)
+  };
+})();
+// 이 조각이 수업 방 코드보다 뒤에 붙었고, 마지막에 쓰던 방이 우리반이었으면 여기서 우리반 방을 엶
+if (window.WANT_HR && typeof setRoom === 'function') { window.WANT_HR = false; setRoom('hr'); }
+</script>
+
+
+<div class="dim" id="dim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="grow" id="toastMsg"></span><span id="toastBtns"></span></div>
+
+<script>
+// ───────── 0. 서버 부르기 (27차: 깃허브 화면 → 앱스 스크립트 데이터 입구) ─────────
+// 화면은 깃허브에 있고, 시트·사진은 앱스 스크립트가 가지고 있습니다.
+// run('함수이름', ...)을 부르면 fetch로 {fn, args, token}을 보내고, 답(JSON)을 돌려받습니다.
+// token(출입증)이 없거나 끝났으면 로그인 화면을 띄우고, 로그인이 끝나면 하던 일을 이어서 합니다.
+const API_URL = '__API_URL__';               // 앱스 스크립트 '데이터 입구' 배포 주소(/exec)
+const GOOGLE_CLIENT_ID = '728219367128-2kfm5thvu4a3q7skom08idts91kf5l89.apps.googleusercontent.com';    // Google Cloud에서 만든 클라이언트 ID (공개돼도 괜찮음)
+const AKEY = 'gyomu-auth-v1';                // 출입증을 휴대폰에 저장하는 이름
+function authToken() { try { return (JSON.parse(localStorage.getItem(AKEY) || 'null') || {}).token || ''; } catch (e) { return ''; } }
+async function api(fn, args, token) {
+  // 글자(text/plain)로 보내야 브라우저가 '먼저 물어보기(preflight)'를 하지 않아 앱스 스크립트와 잘 통함
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }), redirect: 'follow' });
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('서버 답을 읽지 못했어요 (' + res.status + ')'); }
+  if (!j.ok) { const err = new Error(j.error || '서버 오류'); err.auth = !!j.auth; throw err; }
+  return j.result;
+}
+function run(fn, ...args) {
+  const t = authToken();
+  if (!t) return needLogin().then(() => run(fn, ...args));
+  return api(fn, args, t).catch(e => {
+    if (!e.auth) throw e;
+    try { localStorage.removeItem(AKEY); } catch (x) {}
+    return needLogin().then(() => run(fn, ...args));
+  });
+}
+
+// ── 로그인 화면 ── (출입증이 없을 때만 보임. 한 번 로그인하면 30일, 쓸 때마다 다시 30일)
+let loginJob = null, loginDone = null;
+function needLogin() {
+  if (loginJob) return loginJob;
+  loginJob = new Promise(ok => { loginDone = ok; });
+  showLogin();
+  return loginJob;
+}
+function finishLogin(res) {
+  try { localStorage.setItem(AKEY, JSON.stringify({ token: res.token, at: Date.now() })); } catch (e) {}
+  const box = $('login'); if (box) box.remove();
+  document.body.classList.remove('locked');
+  const done = loginDone; loginJob = null; loginDone = null;
+  if (done) done();
+}
+function loginMsg(t) { const m = $('loginMsg'); if (m) m.textContent = t || ''; }
+function showLogin() {
+  if ($('login')) return;
+  const box = document.createElement('div');
+  box.id = 'login';
+  box.innerHTML = `<div class="lg-in">
+      <div class="lg-title">교무수첩</div>
+      <div class="lg-sub">선생님 구글 계정으로 한 번 로그인하면<br>30일 동안 다시 묻지 않아요.</div>
+      <div id="gBtn" class="lg-g">구글 로그인 버튼 불러오는 중…</div>
+      <div id="loginMsg" class="lg-msg"></div>
+      <button class="lg-link" onclick="showCodeBox()">숫자 코드로 들어가기</button>
+      <div id="codeBox" class="lg-code" style="display:none">
+        <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code">
+        <button onclick="sendCode()">들어가기</button>
+        <div class="lg-help">PC의 앱스 스크립트 편집기에서 '로그인코드만들기'를 실행하면 나오는 숫자예요 (10분 동안).</div>
+      </div>
+    </div>`;
+  document.body.appendChild(box);
+  document.body.classList.add('locked');
+  loadGoogleButton();
+}
+function loadGoogleButton() {
+  const draw = () => {
+    try {
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: true, use_fedcm_for_prompt: true });
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      $('gBtn').textContent = '';
+      google.accounts.id.renderButton($('gBtn'), { theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 260 });
+    } catch (e) { $('gBtn').textContent = '구글 로그인 버튼을 띄우지 못했어요. 숫자 코드로 들어가 주세요.'; }
+  };
+  if (window.google && google.accounts && google.accounts.id) return draw();
+  const sc = document.createElement('script');
+  sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = draw;
+  sc.onerror = () => { $('gBtn').textContent = '구글 로그인을 불러오지 못했어요 (인터넷 확인). 숫자 코드로도 들어갈 수 있어요.'; };
+  document.head.appendChild(sc);
+}
+async function onGoogle(r) {
+  loginMsg('확인 중…');
+  try { finishLogin(await api('login', [r.credential])); }
+  catch (e) { loginMsg(e.message); }
+}
+function showCodeBox() { $('codeBox').style.display = ''; $('codeIn').focus(); }
+async function sendCode() {
+  loginMsg('확인 중…');
+  try { finishLogin(await api('loginCode', [$('codeIn').value])); }
+  catch (e) { loginMsg(e.message); }
+}
+async function logout() {
+  if (!confirm('이 휴대폰에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요.')) return;
+  try { await api('logout', [], authToken()); } catch (e) {}
+  try { localStorage.removeItem(AKEY); } catch (e) {}
+  location.reload();
+}
+
+// ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
+const UI_VERSION = '27차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const TYPES = ['결과','발표','칭찬','메모'];
+const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
+const S = {
+  data: null,        // 서버에서 받은 명단·시간표 등
+  cls: null,         // 지금 보고 있는 수업반 (예 '2-7')
+  period: '',        // 지금 교시 (예 '3')
+  all: [],           // 모든 기록 (휴대폰에 들고 있으면서 화면을 바로 그림)
+  photos: {},        // 학번 → 사진(글자로 바꾼 이미지)
+  dayDate: null, dayFilter: 'att',   // 17차: 날짜별은 '결과만'이 기본
+  view: 'rec',
+  stuSort: 'few',    // 학생별 화면 정렬: 'few' 발표 적은 순 / 'no' 번호순
+  loadedAt: 0,       // 마지막으로 서버에서 받아 온 시각
+  manualAt: 0,       // 선생님이 반을 직접 바꾼 시각 (자동 선택보다 우선)
+  gone: new Map()    // 방금 지운 줄 번호 → 지운 시각 (새로 받는 도중에 지운 기록이 되살아나지 않게)
+};
+const $ = id => document.getElementById(id);
+const color = t => `var(--${t})`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const subjectOf = cls => ((S.data && S.data.classes.find(c => c.id === cls)) || {}).subject || '';
+const shortNo = id => String(id).slice(-2).replace(/^0/, '');
+const pad = n => String(n).padStart(2, '0');
+const ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // 휴대폰 시각 기준 'yyyy-mm-dd'
+const localYMD = () => ymdOf(new Date());
+const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);  // 기록 번호표
+let KEY = 0;   // 기록마다 붙이는 휴대폰 안의 번호 (시트 줄 번호가 생기기 전에도 가리킬 수 있게)
+
+// 서버가 보낸 배열 [줄, 날짜, 교시, 반, 학번, 이름, 유형, 내용, 나이스, 수업 제목] → 다루기 쉬운 객체
+const toRec = a => ({ k: ++KEY, row: a[0], date: a[1], period: String(a[2]), cls: a[3], id: String(a[4]),
+                      name: a[5], type: a[6], content: a[7], nice: a[8], title: a[9] || '' });
+const shortSub = sub => ({ '확률과통계': '확통', '통합수학2': '통수' }[sub] || sub);
+const lessonNow = () => S.data.todays.find(t => t.cls === S.cls && t.period === S.period);
+const byKey = k => S.all.find(r => r.k === k);
+const unsaved = () => S.all.filter(r => !r.row && r.failed);   // 저장 못 하고 휴대폰에 보관 중인 기록
+// '출결 확인' 줄 = 학번이 비어 있는 결과 기록 (내용 '결석 없음'). 학생 기록과 섞이지 않게 학번으로 구별
+const isCheck = r => !r.id && r.type === '결과';
+
+// 서버에서 새로 받은 기록과 휴대폰이 가진 기록 합치기.
+// t0 = 서버에 묻기 시작한 시각. 그 뒤에 휴대폰에서 생긴 변화(저장·지움·고침)는 서버 목록에 아직 없을 수 있으므로 살립니다.
+function mergeRecords(list, t0) {
+  const byRow = new Map(S.all.filter(r => r.row).map(r => [r.row, r]));
+  const fresh = list.map(toRec).filter(r => !(S.gone.get(r.row) >= t0));
+  fresh.forEach(r => {
+    const loc = byRow.get(r.row);
+    if (loc && loc.id === r.id) {
+      r.k = loc.k;                                             // 열려 있는 패널이 같은 기록을 계속 가리키도록
+      if (loc.editedAt >= t0) { r.content = loc.content; r.nice = loc.nice; }
+    }
+  });
+  const rows = new Set(fresh.map(r => r.row));
+  const keep = S.all.filter(r => !r.row || (r.savedAt >= t0 && !rows.has(r.row)));
+  S.all = fresh.concat(keep);
+}
+
+// ───────── 2. 시작 ─────────
+// ───────── 빠른 시작: 지난번에 받은 데이터를 휴대폰에 저장해 두고, 앱을 열면 그걸 먼저 보여 줌 ─────────
+// 서버에서 새 데이터가 오면(보통 몇 초 뒤) 조용히 바꿔 끼웁니다. 저장본이 보이는 동안에도 기록은 정상으로 저장됩니다.
+const CKEY = 'initCache-v1';
+// 저장본에는 '지금 휴대폰이 가진 기록'을 넣음 → 앱에서 저장·지움·고침·나이스 체크한 것도 다음에 열 때 바로 보임
+// (서버 줄 번호가 있는 기록만. 아직 못 보낸 기록은 따로 pendingRecs-v1 보관함에 있음)
+const toArr = r => [r.row, r.date, r.period, r.cls, r.id, r.name, r.type, r.content, r.nice, r.title];
+function saveCache() {
+  if (!S.data || S.fromCache) return;          // 서버 데이터를 한 번도 못 받았으면 저장본을 덮어쓰지 않음
+  try {
+    localStorage.setItem(CKEY, JSON.stringify(Object.assign({}, S.data, { records: S.all.filter(r => r.row).map(toArr) })));
+  } catch (e) { /* 저장 공간이 모자라면 건너뜀 */ }
+}
+// '지금 수업' 고르기 (서버와 같은 규칙, 휴대폰 시각 기준): ① 시작 10분 전~끝 → ② 다음 수업 → ③ 마지막 수업
+const BELLS = { '1': '08:30', '2': '09:30', '3': '10:30', '4': '11:30', '5': '13:30', '6': '14:30', '7': '15:30' };  // Code.gs와 같은 기본 시정표
+const toMin = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? m[1] * 60 + +m[2] : 9999; };
+function pickCurrent(todays) {
+  const n = new Date(), now = n.getHours() * 60 + n.getMinutes();
+  const timed = todays.filter(t => toMin(t.start) < 9999);
+  return timed.find(t => now >= toMin(t.start) - 10 && now < toMin(t.start) + 50) ||
+         timed.find(t => toMin(t.start) > now) || todays[todays.length - 1] || null;
+}
+function showCached() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) {}
+  if (!d || !d.students || !d.classes) return false;
+  const today = localYMD();
+  S.data = d; S.fromCache = true;
+  if (d.today !== today) {          // 다른 날 저장본: 저장본 안의 수업 일정·시간표로 오늘 수업을 휴대폰에서 직접 계산
+    d.today = today; d.day = '일월화수목금토'[new Date().getDay()];
+    const bell = {};                 // 교시 → 시작 시각 (시간표에 적힌 시각, 없으면 기본 시정표)
+    (d.timetable || []).forEach(t => { if (t.period && t.start) bell[t.period] = t.start; });
+    const L = lessonsOn(today);
+    d.mode = L.src === '노션 수업 일정' ? 'schedule' : 'timetable';
+    d.todays = L.list.map(t => ({ period: t.period, cls: t.cls, title: t.title, start: bell[t.period] || BELLS[t.period] || '' }))
+      .sort((a, b) => toMin(a.start) - toMin(b.start) || Number(a.period) - Number(b.period));
+  }
+  S.all = (d.records || []).map(toRec);
+  restorePending(); restored = true;
+  const cur = pickCurrent(d.todays || []);
+  const keepCls = S.cls || (d.classes[0] || {}).id || null;
+  S.cls = cur ? cur.cls : keepCls; S.period = cur ? cur.period : '';
+  $('syncBar').textContent = '지난번 저장본 표시 중 · 최신 기록 받는 중…'; $('syncBar').style.display = '';
+  renderHeader(); rerender();
+  loadPhotos(studentsOf(S.cls).map(s => s.id));
+  if (typeof checkNoLesson === 'function') checkNoLesson();   // 24차-2
+  return true;
+}
+
+let restored = false;
+// 서버에서 받는 중에 또 부르면(1분 재시도·화면 복귀·↻가 겹칠 때) 새로 묻지 않고 진행 중인 것을 같이 기다림
+let startJob = null;
+function start(quiet) {
+  if (!startJob) startJob = startOnce(quiet).finally(() => { startJob = null; });
+  return startJob;
+}
+async function startOnce(quiet) {
+  const t0 = Date.now();
+  if (!S.data && !quiet) showCached();
+  try {
+    const d = await run('getInitData');
+    const first = !S.data || S.fromCache;               // 앱을 열고 처음 받는 진짜 데이터
+    const dayChanged = !S.data || S.data.today !== d.today;
+    S.data = d; S.fromCache = false;
+    $('syncBar').style.display = 'none';
+    mergeRecords(d.records, t0);
+    if (!restored) { restorePending(); restored = true; }
+    saveCache();
+    S.loadedAt = Date.now();
+    // 처음 열 때(저장본을 보는 사이 반을 직접 바꿨으면 그대로), 날짜가 바뀌었을 때, 직접 고른 지 50분이 지났을 때
+    // → '지금 수업'으로 자동 선택
+    const auto = first ? !S.manualAt : (!quiet || dayChanged || Date.now() - S.manualAt > 50 * 60000);
+    if (auto) {
+      const cur = d.current;
+      const keepCls = S.cls && d.classes.some(c => c.id === S.cls);
+      // 오늘 수업이 없으면(시험 기간 등) 반은 그대로 두고 교시만 비움 → 직접 골라 기록 가능
+      S.cls = cur ? cur.cls : (keepCls ? S.cls : ((d.classes[0] || {}).id || null));
+      S.period = cur ? cur.period : '';
+      S.manualAt = 0;
+    }
+    renderHeader();
+    rerender();
+    loadPhotos(studentsOf(S.cls).map(s => s.id));
+    retryPending();
+    checkNoLesson();   // 24차-2: 오늘 수업이 없으면 우리반으로
+    return true;
+  } catch (e) {
+    if (S.fromCache) {         // 저장본은 보이는데 서버에 못 닿음 → 저장본으로 계속 사용(기록은 휴대폰에 보관됐다가 나중에 저장)
+      $('syncBar').textContent = '최신 기록을 받지 못했어요 · 지난번 저장본 표시 중 (↻로 다시 시도)';
+      return false;
+    }
+    if (quiet) return false;   // 뒤에서 조용히 새로 받다가 실패한 건 무시(화면은 그대로 사용 가능)
+    $('viewRec').innerHTML = `<div class="load">불러오지 못했습니다.<br>${esc(e && e.message)}<br><br>
+      ① 인터넷 연결을 확인하고 ↻ 또는 페이지 새로고침을 해 주세요.<br>
+      ② 휴대폰은 <b>삼성 인터넷</b>으로 여세요. (크롬에 구글 계정이 여러 개면 기본 계정이 시트 주인이 아닐 때 실패합니다)</div>`;
+    return false;
+  }
+}
+async function reloadAll() {
+  toast('새로 불러오는 중…', [], 0);
+  const ok = await start(true);
+  toast(ok ? '최신 기록으로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
+}
+
+// 앱을 내려 두었다가 다시 열면: 10분 이상 지났으면 조용히 새로 받기 + 못 보낸 기록 다시 보내기
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !S.data) return;
+  if (Date.now() - S.loadedAt > 10 * 60000) start(true); else retryPending();
+});
+// 인터넷이 다시 연결되면 바로 보냄. 저장본만 보고 있던 중이면 최신 데이터도 다시 받음
+window.addEventListener('online', () => { if (S.fromCache) start(true); else retryPending(); });
+// 1분마다: 저장본만 보는 중이면 다시 받기, 자정이 지났으면 새 날짜로 다시 받기, 못 보낸 기록이 있으면 다시 보내기
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !S.data) return;
+  if (S.fromCache) start(true);   // 처음에 서버에 못 닿았으면(교실 와이파이 등) 1분마다 다시 시도
+  else if (localYMD() !== S.data.today && Date.now() - S.loadedAt > 5 * 60000) start(true);
+  else if (unsaved().length) retryPending();
+}, 60000);
+
+const studentsOf = cls => S.data ? S.data.students.filter(s => s.cls === cls) : [];
+
+// ───────── 저장 못 한 기록 보관함 (휴대폰 localStorage) ─────────
+// 교실 와이파이가 끊겨 저장에 실패해도 기록을 버리지 않고 휴대폰에 보관했다가, 연결되면 자동으로 다시 보냅니다.
+// 같은 기록을 두 번 보내도 서버가 번호표(uid)로 알아보고 한 줄만 만듭니다.
+const PKEY = 'pendingRecs-v1';
+const payload = r => ({ uid: r.uid, date: r.date, period: r.period, cls: r.cls, id: r.id, name: r.name,
+                        type: r.type, content: r.content, title: r.title, check: isCheck(r) });
+function persistPending() {
+  try { localStorage.setItem(PKEY, JSON.stringify(S.all.filter(r => !r.row).map(payload))); } catch (e) {}
+  saveCache();   // 저장본 기록도 같이 최신으로
+}
+function restorePending() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {}
+  list.forEach(p => {
+    if (p && p.uid && !S.all.some(r => r.uid === p.uid))
+      S.all.push(Object.assign({ k: ++KEY, row: null, nice: !!p.check, failed: true }, p));
+  });
+}
+function renderPend() {
+  const n = S.data ? unsaved().length : 0;
+  $('pendBar').innerHTML = n ? `<div class="warn">저장 못 한 기록 <b>${n}건</b> — 휴대폰에 보관 중이며 인터넷이 되면 자동으로 보냅니다.<br>
+    <button onclick="retryPending()">지금 다시 보내기</button></div>` : '';
+}
+
+// 기록 한 줄을 서버로 보냄. 성공하면 줄 번호를 받고, 실패하면 '보관 중'으로 표시.
+function send(rec) {
+  rec.failed = false; rec.sending = true;
+  persistPending();
+  rec.job = run('addRecord', payload(rec)).then(res => {
+    rec.row = res.row; rec.date = res.date; rec.savedAt = Date.now(); rec.sending = false;
+    S.all = S.all.filter(r => r === rec || r.row !== rec.row);   // 같은 줄이 두 번 보이지 않게
+    persistPending(); renderPend();
+    return res;
+  }, e => {
+    rec.failed = true; rec.sending = false;
+    persistPending(); renderPend(); rerender();
+    throw e;
+  });
+  return rec.job;
+}
+let retrying = false;
+async function retryPending() {
+  if (retrying || !S.data) return;
+  const list = unsaved();
+  if (!list.length) return renderPend();
+  retrying = true;
+  let sent = 0;
+  try {
+    for (const r of list) { try { await send(r); sent++; } catch (e) { break; } }   // 하나라도 실패하면 다음 기회에
+  } finally {
+    retrying = false; renderPend(); rerender();
+    if (sent) toast(`보관 중이던 기록 ${sent}건을 저장했습니다`, [], 2500);
+  }
+}
+
+// ───────── 사진: 휴대폰 브라우저 저장소(IndexedDB)에 보관 ─────────
+// 한 번 받은 사진은 휴대폰에 넣어 두고 다음부터 서버에 묻지 않습니다.
+const DB_NAME = 'class-photos', STORE = 'p';
+let DBP = null;   // 저장소 연결은 한 번만 열어 재사용
+function idb() {
+  return DBP || (DBP = new Promise((ok, fail) => {
+    if (!window.indexedDB) return fail(new Error('no idb'));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => { DBP = null; fail(req.error); };
+  }));
+}
+async function idbGet(ids) {               // 저장된 사진 꺼내기 → {학번: 사진}
+  const db = await idb();
+  return new Promise(ok => {
+    const out = {};
+    let left = ids.length; if (!left) return ok(out);
+    try {
+      const st = db.transaction(STORE).objectStore(STORE);
+      ids.forEach(id => {
+        const r = st.get(id);
+        r.onsuccess = () => { if (r.result) out[id] = r.result; if (--left === 0) ok(out); };
+        r.onerror = () => { if (--left === 0) ok(out); };
+      });
+    } catch (e) { ok(out); }
+  });
+}
+async function idbPut(map) {               // 받은 사진 넣어 두기 (휴대폰 저장 공간이 꽉 차면 조용히 건너뜀)
+  const db = await idb();
+  const tx = db.transaction(STORE, 'readwrite');
+  Object.keys(map).forEach(id => tx.objectStore(STORE).put(map[id], id));
+}
+async function clearPhotos() {             // 새 학년에 사진을 바꿨을 때 사용
+  closeSheet();
+  try { const db = await idb(); db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) {}
+  S.photos = {}; ASKED.clear();
+  toast('저장된 사진을 지웠습니다. 다시 받아 옵니다.', [], 3000);
+  rerender();
+  loadPhotos(studentsOf(S.cls).map(s => s.id));
+}
+
+function paintPhotos() {
+  document.querySelectorAll('[data-ph]').forEach(el => {
+    const p = S.photos[el.dataset.ph];
+    if (p && !el.style.backgroundImage) el.style.backgroundImage = `url(${p})`;
+  });
+}
+
+// 사진 채우기: ① 앱 메모리 → ② 휴대폰 저장소 → ③ 그래도 없는 것만 서버에서 40장씩 받아 저장
+const ASKED = new Set();   // 받는 중이거나 서버에도 사진이 없던 학번 (같은 사진을 두 번 묻지 않게)
+async function loadPhotos(ids) {
+  let need = ids.filter(id => !S.photos[id] && !ASKED.has(id));
+  if (!need.length) return;
+  need.forEach(id => ASKED.add(id));
+  try { Object.assign(S.photos, await idbGet(need)); paintPhotos(); } catch (e) { /* 저장소를 못 쓰면 서버에서만 */ }
+  need = need.filter(id => !S.photos[id]);
+  for (let i = 0; i < need.length; i += 40) {
+    const part = need.slice(i, i + 40);
+    try {
+      const got = await run('getPhotos', part);
+      Object.assign(S.photos, got);
+      paintPhotos();
+      idbPut(got).catch(() => {});
+    } catch (e) { part.forEach(id => ASKED.delete(id)); }   // 인터넷 문제면 다음에 다시 시도
+  }
+}
+const phStyle = id => S.photos[id] ? `style="background-image:url(${S.photos[id]})"` : '';
+
+// ───────── 3. 수업 기록 화면 ─────────
+function renderHeader() {
+  const d = S.data;
+  const noLesson = d.mode === 'schedule' && !d.todays.length;
+  $('periodChip').innerHTML = S.period ? `${d.day} ${S.period}교시` : (noLesson ? '수업 없음' : '교시 선택');
+  // 16차: 위 반 타원은 '2-11 확통'처럼 반 + 짧은 과목명만 (출결 확인 버튼 때문에 자리가 좁음)
+  $('classChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';
+  // 16차: 인원은 아래 수업 줄에 '과목 · N명 · 반' 순서로 (예: 3교시 확통 · 23명 · 2-7 · 수업 내용)
+  const line = $('lessonLine'), L = lessonNow();
+  const cnt = c => `${shortSub(subjectOf(c))} · ${studentsOf(c).length}명 · ${c}`;
+  if (L) {
+    line.className = 'lesson';
+    line.textContent = `${L.period}교시 ${cnt(L.cls)}${L.title ? ' · ' + L.title : ''}`;
+    line.style.display = '';
+  } else if (S.cls) {   // 수업 시간이 아닐 때 반을 직접 고른 경우에도 인원은 보이게
+    line.className = 'lesson none';
+    line.textContent = cnt(S.cls) + (noLesson ? ' · 오늘 수업 없음' : '');
+    line.style.display = '';
+  } else if (noLesson) {
+    line.className = 'lesson none';
+    line.textContent = '오늘 수업 없음 · 위에서 반을 골라 기록 가능';
+    line.style.display = '';
+  } else line.style.display = 'none';
+  if (S.view !== 'rec') line.style.display = 'none';   // 수업 제목 줄은 수업 기록 화면에서만
+  renderAttend();
+}
+
+// ───────── 출결 확인 (14차) ─────────
+// 결석이 없을 때도 '확인했다'는 사실을 남기려고, 그 교시에 출결 확인 줄을 하나 저장합니다.
+// 버튼 모양: [출결 확인] (아직) → [출결 ✓] (확인 줄이 있거나, 그 교시에 학생 결과 기록이 있음)
+const attKey = r => r.date === S.data.today && r.cls === S.cls && r.period === S.period;
+const checkNow = () => S.all.find(r => isCheck(r) && attKey(r));                 // 이 교시의 출결 확인 줄
+const stuAttNow = () => S.all.some(r => r.id && ATTEND.includes(r.type) && attKey(r));  // 학생 결과 기록
+function renderAttend() {
+  const b = $('attChip');
+  if (!S.cls || !S.period) { b.style.display = 'none'; return; }   // 교시를 모르면 숨김(무엇을 확인했는지 정할 수 없음)
+  b.style.display = '';
+  const done = !!checkNow() || stuAttNow();
+  b.classList.remove('ask');
+  b.classList.toggle('done', done);
+  b.textContent = done ? '출결 ✓' : '출결 확인';
+  b.setAttribute('aria-label', done ? '출결 확인됨' : '출결 확인 (결석 없음 저장)');
+}
+let attAskTimer;
+function tapAttend() {
+  const b = $('attChip'), chk = checkNow();
+  if (!chk && stuAttNow()) {     // 학생 결과를 이미 적었으면 그 자체가 확인 → 따로 저장하지 않음
+    return toast(`${esc(S.cls)} ${S.period}교시 — 학생 결과 기록이 있어 출결 확인된 상태예요`, [], 3000);
+  }
+  if (chk) {                     // 취소: ✕처럼 두 번 눌러야 지움 (실수 방지)
+    if (b.classList.contains('ask')) { clearTimeout(attAskTimer); return removeRec(chk.k); }
+    b.classList.add('ask'); b.textContent = '취소?';
+    attAskTimer = setTimeout(renderAttend, 3000);
+    return;
+  }
+  const L = lessonNow();
+  const rec = { k: ++KEY, uid: newUid(), row: null, date: localYMD(), period: S.period, cls: S.cls, id: '',
+                name: '', type: '결과', content: '결석 없음', nice: true, title: L ? L.title : '' };
+  S.all.push(rec);
+  rerender();
+  const tag = 'sv' + rec.k;
+  toast(`${esc(S.cls)} ${S.period}교시 <b>출결 확인 · 결석 없음</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`,
+    [['취소', () => removeRec(rec.k)]], 5000);
+  send(rec).then(() => { const el = $(tag); if (el) el.textContent = '✓ 저장됨'; },
+    e => toast(`출결 확인 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+      [['지금 다시', retryPending]], 8000));
+}
+// 학생 결과를 적으면 같은 교시의 '결석 없음' 줄은 틀린 말이 되므로 조용히 지움
+function dropCheckFor(rec) {
+  if (!ATTEND.includes(rec.type)) return;
+  const chk = S.all.find(r => isCheck(r) && r.date === rec.date && r.cls === rec.cls && r.period === rec.period);
+  if (chk) removeRec(chk.k, true);
+}
+
+// 오늘 이 학생의 기록
+const todayOf = id => S.all.filter(r => r.date === S.data.today && r.id === id);
+
+function renderGrid() {
+  const list = studentsOf(S.cls);
+  if (!list.length) {
+    $('viewRec').innerHTML = `<div class="empty">${S.cls ? esc(S.cls) + ' 반 학생 명단이 시트에 없습니다' : "시트 '수업반'·'학생' 탭에 명단을 넣어 주세요"}</div>`;
+    return;
+  }
+  $('viewRec').innerHTML = '<div class="grid">' + list.map(s => {
+    const rs = todayOf(s.id);
+    // 사진 위 표시(결과 띠·발·칭·메 점)는 지금 교시 기록만. 교시를 고르지 않았으면 오늘 것 전부.
+    // (같은 반 수업이 하루 두 번일 때 앞 시간 표시가 뒤 시간에 남지 않게)
+    const now = rs.filter(r => !S.period || r.period === S.period);
+    const att = now.find(r => ATTEND.includes(r.type));
+    const n = t => now.filter(r => r.type === t).length;
+    const dots = ['발표','칭찬','메모'].filter(t => n(t))
+      .map(t => `<span class="dot" style="background:${color(t)}">${t[0]}${n(t) > 1 ? n(t) : ''}</span>`).join('');
+    const wait = rs.some(r => !r.row && r.failed);
+    return `<button class="st ${att ? 'out' : ''}" onclick="openStudent('${s.id}')" aria-label="${esc(s.name)} ${shortNo(s.id)}번">
+      <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
+      ${att ? `<div class="flag" style="background:${color(att.type)}">${att.type}</div>` : ''}
+      ${dots ? `<div class="dots">${dots}</div>` : ''}
+      ${wait ? '<div class="wait">저장 대기</div>' : ''}
+      <div class="nm"><small>${shortNo(s.id)}</small>${esc(s.name)}</div>
+    </button>`;
+  }).join('') + '</div>';
+}
+
+// 학생을 누르면 → 아래 패널이 열림 (터치 1). 누적은 휴대폰이 가진 기록으로 바로 계산.
+function openStudent(id) {
+  const s = S.data.students.find(x => x.id === id);
+  if (!s) return;
+  const rs = todayOf(id);
+  const mine = S.all.filter(r => r.id === id);
+  const counts = TYPES.map(t => [t, mine.filter(r => r.type === t).length]).filter(x => x[1]);
+  const notes = mine.filter(r => r.content && r.type !== '결과')
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(-5).reverse();
+  $('sheet').innerHTML = `
+    <div class="who">
+      <div class="ph" data-ph="${id}" ${phStyle(id)}></div>
+      <div class="side">
+        <div class="nmL"><small>${id}</small>${esc(s.name)}</div>
+        <div class="mini" style="margin:3px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))}${S.period ? ' · ' + S.period + '교시' : ''}</div>
+        ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
+        <div class="types">
+          ${['결과','메모','발표','칭찬'].map(t => `<button style="background:${color(t)}" onclick="pickType('${id}','${t}')">${t}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="sbody">
+    ${rs.length ? `<div class="mini">오늘 기록 (누르면 내용 쓰기 · ✕ 두 번 누르면 지움)</div><div class="tl">${rs.map(r =>
+      `<span class="tag"><button class="tb" style="background:${color(r.type)}" onclick="editTag(${r.k})">${r.period ? r.period + '교시 ' : ''}${r.type}${r.content ? ' · ' + esc(r.content) : ''}${!r.row && r.failed ? ' (저장 대기)' : ''}</button><button class="x" style="background:${color(r.type)}" onclick="askRemove(this,${r.k})" aria-label="이 기록 지우기">✕</button></span>`).join('')}</div>` : ''}
+    <div class="mini">이번 학기 누적</div>
+    <div class="cnt">${counts.length ? counts.map(([t, n]) => `<span style="color:${color(t)}">${t} <b>${n}</b></span>`).join('') : '<span>아직 기록 없음</span>'}
+      ${notes.length ? '<div style="width:100%;margin-top:4px">' + notes.map(n =>
+        `<div>${n.date.slice(5)} <b style="color:${color(n.type)}">${n.type}</b> ${esc(n.content)}</div>`).join('') + '</div>' : ''}</div>
+    </div>`;
+  openSheet('stu');
+}
+// 오늘 기록 칩을 누르면 내용 쓰기·고치기
+function editTag(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(`${r.name} ${r.type} 내용`, r.content, t => editContent(k, t));
+}
+// ✕를 실수로 눌러 지워지지 않도록: 첫 번째 누름 → '지우기?'로 바뀜, 3초 안에 한 번 더 누르면 지움
+function askRemove(btn, k) {
+  if (btn.classList.contains('ask')) return removeRec(k);
+  btn.classList.add('ask'); btn.textContent = '지우기?';
+  setTimeout(() => { btn.classList.remove('ask'); btn.textContent = '✕'; }, 3000);
+}
+
+// 유형 버튼 (터치 2) → 바로 저장. 메모만 내용 입력 창을 먼저 띄움.
+function pickType(id, type) {
+  if (type === '메모') return askContent('메모 내용', '', text => text && saveRec(id, type, text));
+  closeSheet();
+  saveRec(id, type, '');
+}
+
+function saveRec(id, type, content) {
+  const s = S.data.students.find(x => x.id === id);
+  // ① 화면에 먼저 표시 → ② 서버 저장은 뒤에서 진행 → ③ 실패하면 휴대폰에 보관했다가 다시 보냄
+  const L = lessonNow(), title = (L && L.cls === s.cls) ? L.title : '';
+  const rec = { k: ++KEY, uid: newUid(), row: null, date: localYMD(), period: S.period, cls: s.cls, id,
+                name: s.name, type, content, nice: false, title };
+  S.all.push(rec);
+  rerender();
+  const btns = [['취소', () => removeRec(rec.k)]];
+  if (type !== '메모') btns.unshift(['내용 쓰기', () =>
+    askContent(`${s.name} ${type} 내용`, rec.content, t => editContent(rec.k, t))]);
+  const tag = 'sv' + rec.k;
+  toast(`${esc(s.name)} <b>${type}</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`, btns, 5000);
+  dropCheckFor(rec);
+  send(rec).then(() => {
+    const el = $(tag); if (el) el.textContent = '✓ 저장됨';
+  }, e => {
+    rerender();
+    toast(`${esc(s.name)} ${type} 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+      [['지금 다시', retryPending]], 8000);
+  });
+}
+
+// 저장이 끝나 줄 번호가 생길 때까지 기다림. 저장에 실패한 기록이면 null.
+async function ready(rec) {
+  if (!rec.row && rec.sending && rec.job) { try { await rec.job; } catch (e) {} }
+  return rec.row;
+}
+// 기록을 휴대폰 목록에서 빼기. 지우는 사이 '새로 받기'가 같은 기록을 새 물건으로 바꿔 끼웠을 수 있어서
+// 물건 자체가 아니라 휴대폰 번호(k)와 줄 번호로 찾아서 뺌 → 지운 기록이 화면에 남는 일 방지
+function drop(rec) {
+  S.all = S.all.filter(r => r !== rec && r.k !== rec.k && !(rec.row && r.row === rec.row));
+  persistPending(); renderPend(); rerender();
+}
+
+// quiet: 알림 없이 지움 (학생 결과를 적어 출결 확인 줄을 자동으로 지울 때)
+async function removeRec(k, quiet) {
+  const rec = byKey(k); if (!rec || rec.busy) return;   // 두 번 눌러도 한 번만
+  rec.busy = true;
+  if (!quiet) closeSheet();
+  const msg = isCheck(rec) ? '출결 확인을 취소했습니다' : '지웠습니다';
+  try {
+    await ready(rec);
+    if (!rec.row) { drop(rec); if (!quiet) toast(msg, [], 2000); return; }   // 서버에 아직 없는 기록은 휴대폰에서만 지움
+    await run('deleteRecord', rec.row, rec.id, rec.type);
+    S.gone.set(rec.row, Date.now());
+    drop(rec);
+    if (!quiet) toast(msg, [], 2000);
+  } catch (e) { if (!quiet) toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); else rerender(); }
+  finally { rec.busy = false; }
+}
+
+async function editContent(k, text) {
+  const rec = byKey(k); if (!rec) return;
+  const old = rec.content;
+  rec.content = text; rec.editedAt = Date.now(); rerender();          // 화면 먼저
+  try {
+    await ready(rec);
+    if (!rec.row) { persistPending(); toast('내용을 휴대폰에 보관했습니다. 저장될 때 같이 보냅니다.', [], 3000); return; }
+    await run('updateContent', rec.row, rec.id, rec.type, text);
+    saveCache();
+    toast('내용 저장됨', [], 2000);
+  } catch (e) {
+    const cur = byKey(k) || rec;    // 그 사이 새로 받은 기록으로 바뀌었으면 그쪽을 되돌림
+    cur.content = old; rerender(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+  }
+}
+
+function rerender() {
+  if (!S.data) return;
+  S.view === 'day' ? renderDay() : S.view === 'stu' ? renderStu() : renderGrid();
+  renderPend(); renderAttend();
+}
+
+// ───────── 4. 반·교시 바꾸기 ─────────
+function openPicker() {
+  const d = S.data; if (!d) return;
+  const todays = d.todays;
+  const src = d.mode === 'schedule' ? '노션 수업 일정' : '기본 시간표';
+  $('sheet').innerHTML = `<div class="pick">
+    <h4>오늘 내 수업 <small>(${src})</small></h4>
+    ${todays.length ? todays.map(t =>
+      `<button class="${t.cls === S.cls && t.period === S.period ? 'on' : ''}" onclick="setClass('${esc(t.cls)}','${t.period}')">
+        ${t.period}교시${t.start ? ' (' + esc(t.start) + ')' : ''} · ${esc(t.cls)} ${esc(subjectOf(t.cls))}${t.title ? ' · ' + esc(t.title) : ''}</button>`).join('')
+      : '<div class="mini" style="padding:6px">오늘은 수업이 없어요</div>'}
+    <h4>다른 반</h4>
+    ${d.classes.map(c => `<button class="${c.id === S.cls ? 'on' : ''}" onclick="setClass('${esc(c.id)}', null)">${esc(c.id)} ${esc(c.subject)}</button>`).join('')}
+    <h4>교시</h4>
+    <div class="periods">${['1','2','3','4','5','6','7',''].map(p =>
+      `<button class="${p === S.period ? 'on' : ''}" onclick="setPeriod('${p}')">${p ? p + '교시' : '없음'}</button>`).join('')}</div>
+    <h4>사진</h4>
+    <button onclick="clearPhotos()">휴대폰에 저장된 사진 지우고 다시 받기 <small style="color:var(--sub)">(사진을 바꿨을 때)</small></button>
+    ${verLine()}
+  </div>`;
+  openSheet();
+}
+// 버전 표시(15차): 화면(Index.html)과 서버(Code.gs) 버전. 다르면 배포가 덜 된 것
+// (서버 버전을 아직 못 받았으면 = 지난번 저장본만 보는 중이면 '확인 중')
+function verLine() {
+  const sv = S.fromCache ? '' : (S.data.version || '14차 이하');
+  const old = sv && sv !== UI_VERSION;
+  return `<div class="ver ${old ? 'old' : ''}">화면 ${UI_VERSION} · 서버 ${sv ? esc(sv) : '확인 중'}${old ? ' — 새 버전 배포가 덜 됨' : ''} · <button class="lg-out" onclick="logout()">로그아웃</button></div>`;
+}
+function setClass(cls, period) {
+  S.cls = cls; S.manualAt = Date.now();
+  if (period !== null) S.period = period;
+  else {  // 오늘 그 반 수업이 있으면 그 교시로 맞춤
+    const t = S.data.todays.find(t => t.cls === cls);
+    S.period = t ? t.period : '';
+  }
+  closeSheet(); renderHeader(); rerender();
+  loadPhotos(studentsOf(cls).map(s => s.id));
+}
+function setPeriod(p) { S.period = p; S.manualAt = Date.now(); closeSheet(); renderHeader(); rerender(); }   // renderHeader가 출결 버튼도 다시 그림
+
+// ───────── 5. 날짜별 화면 (나이스 입력용) ─────────
+function showView(v) {
+  if (!S.data) return;
+  S.view = v;
+  // 탭 3개(수업 기록·날짜별·학생별): 고른 탭의 위 줄과 화면만 보이게
+  [['rec', 'Rec'], ['day', 'Day'], ['stu', 'Stu']].forEach(([k, n]) => {
+    $('tab' + n).classList.toggle('on', v === k);
+    $('bar' + n).style.display = v === k ? '' : 'none';
+    $('view' + n).style.display = v === k ? '' : 'none';
+  });
+  if (v === 'stu') {
+    $('lessonLine').style.display = 'none';
+    renderStu();
+    if (Date.now() - S.loadedAt > 60000) refreshRecords();
+  } else if (v === 'day') {
+    $('lessonLine').style.display = 'none';      // 수업 제목 줄은 수업 기록 화면에서만
+    loadDay(S.dayDate || S.data.today);
+    // PC에서 시트를 직접 고쳤을 수도 있으니 뒤에서 최신 기록을 한 번 받아 맞춤(1분 이상 지났을 때만)
+    if (Date.now() - S.loadedAt > 60000) refreshRecords();
+  } else { renderHeader(); renderGrid(); }
+}
+async function refreshRecords() {
+  const t0 = Date.now();
+  try {
+    const recs = await run('getAllRecords');
+    mergeRecords(recs, t0);
+    S.loadedAt = Date.now();
+    saveCache();
+    rerender();
+  } catch (e) { /* 실패해도 가진 기록으로 계속 사용 */ }
+}
+function loadDay(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) date = S.data.today;   // 날짜 칸을 지웠을 때
+  S.dayDate = date;
+  $('dayInput').value = date;
+  renderDay();
+}
+function moveDay(n) {
+  const d = new Date(S.dayDate + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  loadDay(ymdOf(d));
+}
+function setFilter(f) {
+  S.dayFilter = f;
+  $('fAll').classList.toggle('on', f === 'all'); $('fAtt').classList.toggle('on', f === 'att');
+  renderDay();
+}
+// 어떤 날짜의 수업 목록: 그 주(월~일)에 '수업 일정' 줄이 있으면 일정만, 없으면 기본 시간표(요일)로.
+// 서버가 '지금 수업'을 고르는 규칙과 똑같습니다.
+function lessonsOn(date) {
+  const d = new Date(date + 'T12:00:00');
+  const wd = (d.getDay() + 6) % 7;                         // 0=월 … 6=일
+  const ymd = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymdOf(x); };
+  const mon = ymd(-wd), sun = ymd(6 - wd);
+  const sched = S.data.schedule || [];
+  const byP = (a, b) => (Number(a.period) || 99) - (Number(b.period) || 99);
+  if (sched.some(s => s.date >= mon && s.date <= sun)) {
+    return { src: '노션 수업 일정', list: sched.filter(s => s.date === date)
+      .map(s => ({ period: s.period, cls: s.cls, title: s.title })).sort(byP) };
+  }
+  const dayName = '월화수목금토일'[wd];
+  return { src: '기본 시간표', list: (S.data.timetable || []).filter(t => t.day === dayName)
+    .map(t => ({ period: t.period, cls: t.cls, title: '' })).sort(byP) };
+}
+
+function renderDay() {
+  const date = S.dayDate || S.data.today;
+  // 지난 날짜인데 나이스 체크 안 된 '결과' 세기
+  const pendingDates = {};
+  S.all.forEach(r => {
+    if (r.date < S.data.today && ATTEND.includes(r.type) && !r.nice && !isCheck(r)) pendingDates[r.date] = (pendingDates[r.date] || 0) + 1;
+  });
+  const pending = Object.values(pendingDates).reduce((a, b) => a + b, 0);
+  let html = '';
+  const L = lessonsOn(date);
+  const dd = new Date(date + 'T12:00:00');
+  const label = `${dd.getMonth() + 1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]})`;
+  html += `<div class="lessons"><h5>${label} 수업 <span class="src">· ${L.src}</span></h5>` +
+    (L.list.length ? L.list.map(l =>
+      `<div><b>${esc(l.period)}교시</b> ${esc(shortSub(subjectOf(l.cls)))} ${esc(l.cls)}${l.title ? ' · ' + esc(l.title) : ''}</div>`).join('')
+      : '<div style="color:var(--sub)">수업 없음</div>') + schedCheckLine() + '</div>';
+  if (pending) {
+    html += `<div class="warn">지난 날짜 나이스 미입력 결과 <b>${pending}건</b><br>` +
+      Object.keys(pendingDates).sort().map(d =>
+        `<button onclick="loadDay('${d}')">${d.slice(5)} (${pendingDates[d]})</button>`).join('') + '</div>';
+  }
+  // 16차: 늦은 교시가 위(3교시 → 1교시), '교시 없음'은 맨 아래. 같은 교시 안에서는 반 → 학번 순
+  const rows = S.all.filter(r => r.date === date && (S.dayFilter === 'all' || ATTEND.includes(r.type)))
+    .sort((a, b) => (Number(b.period) || 0) - (Number(a.period) || 0) ||
+      String(a.cls).localeCompare(String(b.cls), 'ko', { numeric: true }) || String(a.id).localeCompare(String(b.id)));
+  if (!rows.length) { $('viewDay').innerHTML = html + '<div class="empty">이 날짜의 기록이 없습니다</div>'; return; }
+  // 17차: 같은 교시·반 묶음마다 '나이스 모두' 버튼. 묶음의 학생 결과 기록을 한 번에 체크/해제
+  const gkey = r => `${r.period}|${r.cls}`;
+  S.dayGroups = {};
+  rows.forEach(r => { if (ATTEND.includes(r.type) && !isCheck(r)) (S.dayGroups[gkey(r)] = S.dayGroups[gkey(r)] || []).push(r.k); });
+  let last = '';
+  rows.forEach(r => {
+    const g = `${r.period ? r.period + '교시' : '교시 없음'} · ${r.cls} ${subjectOf(r.cls)}${r.title ? ' · ' + r.title : ''}`;
+    if (g !== last) {
+      const ks = S.dayGroups[gkey(r)] || [];
+      if (ks.length) {
+        const all = ks.every(k => (byKey(k) || {}).nice);
+        html += `<div class="grp has"><span>${esc(g)}</span><button class="nall ${all ? 'done' : ''}" data-g="${esc(gkey(r))}"
+          onclick="niceAll(this)">${all ? '나이스 ✓' : `나이스 모두(${ks.filter(k => !(byKey(k) || {}).nice).length})`}</button></div>`;
+      } else html += `<div class="grp">${esc(g)}</div>`;
+      last = g;
+    }
+    if (isCheck(r)) {           // 출결 확인 줄: 사진·나이스 칸 없이 한 줄
+      html += `<div class="rec chk">
+        <div class="tx" onclick="editDayRow(${r.k})"><b>출결 확인</b>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+          <div>${esc(r.content || '결석 없음')}</div></div>
+        <button class="tt" style="background:${color(r.type)}" onclick="editDayRow(${r.k})">${esc(r.type)}</button>
+        <span style="width:44px"></span>
+      </div>`;
+      return;
+    }
+    const att = ATTEND.includes(r.type);
+    html += `<div class="rec">
+      <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
+      <div class="tx" onclick="editDayRow(${r.k})"><b>${shortNo(r.id)} ${esc(r.name)}</b>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+        <div>${r.content ? esc(r.content) : '<i>내용 쓰기 ✎</i>'}</div></div>
+      <button class="tt" style="background:${color(r.type)}" onclick="editDayRow(${r.k})">${esc(r.type)}</button>
+      ${att ? `<label class="nice"><input type="checkbox" ${r.nice ? 'checked' : ''} ${r.row ? '' : 'disabled'} onchange="toggleNice(${r.k},this.checked)">나이스</label>` : '<span style="width:44px"></span>'}
+    </div>`;
+  });
+  $('viewDay').innerHTML = html;
+  loadPhotos([...new Set(rows.filter(r => r.id).map(r => r.id))]);
+}
+// 일정 확인 시각(15차): 아침 예약 작업이 노션 → '수업 일정' 탭을 마지막으로 확인한 때.
+// 평일 9시가 지났는데 오늘 확인이 없으면 갈색으로 알림 → '수업 없음'이 진짜인지 의심해 볼 수 있게
+function schedCheckLine() {
+  const c = S.data.schedChecked || '';
+  const now = new Date(), today = localYMD();
+  const weekday = now.getDay() >= 1 && now.getDay() <= 5;
+  const late = now.getHours() >= 9;
+  if (!c) return '';   // 예약 작업이 아직 한 번도 시각을 안 적었으면(처음) 표시하지 않음
+  const d = c.slice(0, 10), t = c.slice(11, 16);
+  if (d === today) return `<div class="chk">일정 확인: 오늘 ${esc(t)}</div>`;
+  const dd = new Date(d + 'T12:00:00');
+  const when = `${dd.getMonth() + 1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${esc(t)}`;
+  const stale = weekday && late;
+  return `<div class="chk ${stale ? 'old' : ''}">${stale ? '오늘 일정 확인 안 됨 · 마지막 ' : '일정 확인: '}${when}</div>`;
+}
+function editDayRow(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(isCheck(r) ? `${r.cls} ${r.period}교시 출결 확인` : `${r.name} ${r.type} 내용`, r.content, t => editContent(k, t), () => removeRec(k));
+}
+async function toggleNice(k, done) {
+  const r = byKey(k); if (!r) return;
+  r.nice = done; r.editedAt = Date.now(); renderDay();     // 화면 먼저 (미입력 건수도 바로 바뀜)
+  try {
+    if (!(await ready(r))) throw new Error('아직 저장되지 않은 기록입니다');
+    await run('setNice', r.row, r.id, r.type, done);
+    saveCache();
+  } catch (e) { (byKey(k) || r).nice = !done; renderDay(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
+}
+
+// 17차: 묶음 나이스 한 번에. 아직 안 된 게 하나라도 있으면 → 모두 체크.
+// 이미 모두 체크면 → 한 번 더 눌러야('해제?') 모두 해제 (실수로 지우지 않게)
+let niceAskTimer;
+async function niceAll(btn) {
+  const key = btn.dataset.g;
+  const recs = (S.dayGroups[key] || []).map(byKey).filter(Boolean);
+  if (!recs.length) return;
+  const done = !recs.every(r => r.nice);
+  if (!done && !btn.classList.contains('ask')) {
+    btn.classList.add('ask'); btn.textContent = '모두 해제?';
+    clearTimeout(niceAskTimer); niceAskTimer = setTimeout(renderDay, 3000);
+    return;
+  }
+  clearTimeout(niceAskTimer);
+  const change = recs.filter(r => r.nice !== done);
+  const before = change.map(r => r.nice);
+  change.forEach(r => { r.nice = done; r.editedAt = Date.now(); });
+  renderDay();                                         // 화면 먼저
+  try {
+    for (const r of change) if (!(await ready(r))) throw new Error('아직 저장되지 않은 기록이 있습니다');
+    await run('setNiceMany', change.map(r => [r.row, r.id, r.type]), done);   // 서버는 한 번만 부름
+    saveCache();
+  } catch (e) {
+    change.forEach((r, i) => { (byKey(r.k) || r).nice = before[i]; });
+    renderDay(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+  }
+}
+
+// ───────── 5-2. 학생별 화면 (15차) ─────────
+// 지금 고른 반 학생들의 이번 학기 발표·칭찬·메모 횟수. 발표 0회 학생을 한눈에 찾는 용도.
+// 기록은 휴대폰이 이미 다 들고 있으므로 서버에 묻지 않고 바로 계산합니다(사진도 휴대폰 저장본 사용).
+const STU_TYPES = ['발표', '칭찬', '메모'];
+const recsOf = id => S.all.filter(r => r.id === id && STU_TYPES.includes(r.type));
+function setStuSort(f) {
+  S.stuSort = f;
+  $('sFew').classList.toggle('on', f === 'few'); $('sNo').classList.toggle('on', f === 'no');
+  renderStu();
+}
+function renderStu() {
+  $('stuClassChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';   // 16차: 기록 화면과 같은 모양
+  const list = studentsOf(S.cls).map((s, i) => {
+    const rs = recsOf(s.id);
+    const n = t => rs.filter(r => r.type === t).length;
+    return { s, i, 발표: n('발표'), 칭찬: n('칭찬'), 메모: n('메모') };
+  });
+  if (!list.length) { $('viewStu').innerHTML = '<div class="empty">이 반 학생 명단이 없습니다</div>'; return; }
+  if (S.stuSort === 'few') list.sort((a, b) => a.발표 - b.발표 || a.i - b.i);   // 발표 적은 순, 같으면 번호순
+  const zero = list.filter(x => !x.발표).length;
+  $('viewStu').innerHTML =
+    `<div class="stuSum">이번 학기 · 발표 안 한 학생 <b>${zero}명</b> / ${list.length}명</div><div class="list">` +
+    list.map(x => `<button class="srow ${x.발표 ? '' : 'zero'}" onclick="openStuDetail('${x.s.id}')">
+      <div class="ph" data-ph="${x.s.id}" ${phStyle(x.s.id)}></div>
+      <div class="nm2"><small>${shortNo(x.s.id)}</small>${esc(x.s.name)}</div>
+      <div class="cs">발표<b class="${x.발표 ? '' : 'z'}">${x.발표}</b> · 칭찬<b>${x.칭찬}</b> · 메모<b>${x.메모}</b></div>
+    </button>`).join('') + '</div>';
+  loadPhotos(list.map(x => x.s.id));
+}
+// 학생 줄을 누르면: 그 학생의 발표·칭찬·메모 전체(최신 날짜가 위). 내용을 누르면 고치기·지우기
+function openStuDetail(id) {
+  const s = S.data.students.find(x => x.id === id); if (!s) return;
+  const rs = recsOf(id).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (Number(b.period) || 0) - (Number(a.period) || 0));
+  const md = d => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  const sec = t => {
+    const list = rs.filter(r => r.type === t);
+    return `<div class="dsec" style="color:${color(t)}">${t} ${list.length}${t === '메모' ? '개' : '회'}</div>` +
+      (list.length ? list.map(r => `<button class="drow" onclick="editDetail(${r.k})"><small>${md(r.date)}${r.period ? ' ' + r.period + '교시' : ''}</small>${r.content ? esc(r.content) : '<i>내용 없음 ✎</i>'}${!r.row && r.failed ? ' <small>(저장 대기)</small>' : ''}</button>`).join('')
+        : '<div class="mini" style="margin:2px 4px">아직 없음</div>');
+  };
+  $('sheet').innerHTML = `
+    <div class="dhead"><div class="ph" data-ph="${id}" ${phStyle(id)}></div>
+      <div><div class="nmL" style="font-size:19px;font-weight:800"><small style="font-size:14px;color:var(--sub);margin-right:6px">${id}</small>${esc(s.name)}</div>
+      <div class="mini" style="margin:2px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))} · 이번 학기 전체 · 내용을 누르면 고치기</div></div></div>
+    ${STU_TYPES.map(sec).join('')}`;
+  openSheet();
+}
+function editDetail(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(`${r.name} ${r.type} 내용 (${r.date.slice(5).replace('-', '/')})`, r.content, t => editContent(k, t), () => removeRec(k));
+}
+
+// ───────── 6. 공용 부품: 패널, 알림, 입력 창 ─────────
+// 휴대폰 '뒤로 가기'를 누르면 사이트를 떠나지 않고 패널만 닫히게:
+// 패널을 열 때 방문 기록을 한 칸 넣고(history.pushState), 뒤로 가기가 그 칸을 빼면 패널을 닫음.
+// 버튼으로 닫을 때는 넣어 둔 칸을 직접 빼서, 다음 뒤로 가기가 헛돌지 않게 함.
+let sheetHist = false;
+function openSheet(kind) {
+  $('sheet').classList.toggle('stu', kind === 'stu');            // 학생 패널: 위 고정·아래만 스크롤
+  if (kind !== 'stu') $('sheet').scrollTop = 0;
+  document.body.classList.add('locked');                         // 패널이 열린 동안 뒤 화면은 움직이지 않게
+  $('dim').style.display = 'block'; requestAnimationFrame(() => $('sheet').classList.add('open'));
+  if (!sheetHist) { try { history.pushState({ sheet: 1 }, ''); sheetHist = true; } catch (e) {} }
+}
+function hideSheet() { $('sheet').classList.remove('open'); $('dim').style.display = 'none'; document.body.classList.remove('locked'); }
+function closeSheet() {
+  hideSheet();
+  if (sheetHist) { sheetHist = false; try { history.back(); } catch (e) {} }
+}
+window.addEventListener('popstate', () => { if (sheetHist) { sheetHist = false; hideSheet(); } });
+
+let toastTimer, toastActs = [];
+function toast(msg, btns, ms) {
+  clearTimeout(toastTimer);
+  toastActs = btns;
+  $('toastMsg').innerHTML = msg;
+  $('toastBtns').innerHTML = btns.map((b, i) => `<button onclick="toastAct(${i})">${b[0]}</button>`).join('');
+  // 위 고정 줄 아래로 '사진 두 줄' 내려간 자리(처음 화면의 4·5·6번 사진 아래)에 띄움
+  // 18차: 방이 둘이라 '지금 보이는' 위 줄·사진 칸을 찾음
+  const vis = sel => [...document.querySelectorAll(sel)].find(e => e.offsetHeight);
+  const topEl = vis('.top');
+  const topBar = topEl ? topEl.getBoundingClientRect().bottom : 0;
+  const card = vis('.st');
+  const rowH = card && card.offsetHeight ? card.offsetHeight + 3      // 사진 한 줄 높이(간격 3px 포함)
+             : Math.min(innerWidth, 600) / 3 * 4 / 3 + 30;            // 날짜별 화면 등 사진이 안 보일 때의 짐작값
+  // 22차-2: 18차에 생긴 [수업][우리반] 줄 높이만큼 다시 올려, 13차 때 화면 위치로 되돌림
+  const rm = vis('.rooms');
+  const roomH = rm ? rm.offsetHeight : 0;
+  const top = Math.min(Math.round(topBar - roomH + 2 * rowH + 6), innerHeight - 90);
+  $('toast').style.top = Math.max(8, top) + 'px';
+  $('toast').classList.add('show');
+  if (ms) toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
+}
+function toastAct(i) { $('toast').classList.remove('show'); const a = toastActs[i]; if (a) a[1](); }
+
+function askContent(title, value, onSave, onDelete) {
+  $('sheet').innerHTML = `<b>${esc(title)}</b>
+    <textarea id="txt" maxlength="1000" placeholder="내용을 적어 주세요">${esc(value)}</textarea>
+    <div class="row2">
+      ${onDelete ? '<button class="btn" id="delBtn" style="color:var(--결과진함)">기록 지우기</button>' : ''}
+      <button class="btn" onclick="closeSheet()">닫기</button>
+      <button class="btn pri" id="okBtn">저장</button>
+    </div>`;
+  openSheet();
+  setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
+  $('okBtn').onclick = () => { const t = $('txt').value.trim(); closeSheet(); onSave(t); };
+  if (onDelete) $('delBtn').onclick = () => {   // 지우기도 한 번 더 확인
+    const b = $('delBtn');
+    if (b.dataset.ask) { closeSheet(); onDelete(); }
+    else { b.dataset.ask = '1'; b.textContent = '정말 지울까요?'; }
+  };
+}
+
+// ───────── 7. 방 전환 (18차): [수업] [우리반] ─────────
+// 24차: 앱을 열면 휴대폰 시각을 보고 첫 화면(방)을 자동으로 고릅니다.
+//   평일 08:25 전 → 우리반 (조례 준비) / 평일 08:25~16:30 전 → 수업 (24차-2: 오늘 수업이 없으면 우리반) / 평일 16:30부터 → 우리반 (종례 뒤 정리) / 토·일 → 우리반
+//   (18~23차는 '마지막에 쓴 방'으로 열었음. room-v1 저장은 남겨 두지만 첫 화면을 고르는 데는 더 쓰지 않습니다.)
+const RKEY = 'room-v1';
+function autoRoom(d) {
+  d = d || new Date();
+  const wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();   // wd: 0=일 … 6=토, m: 자정부터 몇 분
+  if (wd === 0 || wd === 6) return { band: '주말', room: 'hr' };
+  if (m < 8 * 60 + 25) return { band: '아침', room: 'hr' };
+  if (m < 16 * 60 + 30) return { band: '낮', room: 'class' };
+  return { band: '저녁', room: 'hr' };
+}
+// 시간대 이름표 = '날짜 시간대' (예: 2026-12-21 낮). 마지막으로 자동 선택한 시간대를 기억해 둡니다.
+const autoKey = a => localYMD() + ' ' + a.band;
+let AUTO_KEY = '';
+let ROOM_PICKED = '';   // 24차: [수업][우리반]을 직접 누른 시간대 이름표. 같은 시간대 동안은 자동으로 바꾸지 않음
+// 24차-2: 평일 낮이라도 오늘 수업이 없으면(수업 일정에 오늘 줄이 없음) 우리반.
+//   수업 자료(S.data)는 앱을 연 뒤에 도착하므로, 처음엔 시각만 보고 고르고 자료가 오면 다시 확인합니다.
+function wantRoom() {
+  const a = autoRoom();
+  if (a.room === 'class' && S.data && S.data.todays && !S.data.todays.length) return 'hr';
+  return a.room;
+}
+const roomBusy = () => $('sheet').classList.contains('open') ||
+  (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+// 수업 자료가 도착할 때마다 부름: 직접 고른 적 없고, 우리반 화면이 준비됐고, 바쁘지 않으면 맞는 방으로
+function checkNoLesson() {
+  if (ROOM_PICKED === AUTO_KEY || window.WANT_HR || roomBusy()) return;
+  const r = wantRoom();
+  if (r === ROOM || (r === 'hr' && !window.HR)) return;
+  setRoom(r);
+  if (r === 'hr') toast('오늘 수업이 없어 우리반 화면으로 열었어요', [], 2000);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.rooms button')) ROOM_PICKED = AUTO_KEY;
+}, true);
+let ROOM = autoRoom().room;
+AUTO_KEY = autoKey(autoRoom());
+function setRoom(r) {
+  if (r === 'hr' && !window.HR) {
+    r = 'class';
+    const why = window.HR_ERR || (window.JS_ERRS || []).slice(-2).join(' / ') || '이유 모름: Homeroom이 화면에 붙지 않음';
+    toast('우리반 화면을 불러오지 못했어요<br><small>' + esc(why) + '</small>', [], 10000);
+  }
+  if (r !== 'hr' && window.HR && window.HR.leave) window.HR.leave();   // 20차: 우리반을 떠나면 연락처·상담 바로 잠금
+  ROOM = r;
+  document.documentElement.dataset.room = r;   // 23차: 방마다 버튼·글씨 색(--accent·--방색)을 바꿈
+  try { localStorage.setItem(RKEY, r); } catch (e) {}
+  if ($('sheet').classList.contains('open')) closeSheet();
+  $('roomClass').style.display = r === 'class' ? '' : 'none';
+  if ($('roomHr')) $('roomHr').style.display = r === 'hr' ? '' : 'none';
+  document.querySelectorAll('.rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === r));
+  window.scrollTo(0, 0);
+  if (r === 'hr') window.HR.show();
+  else if (S.data) { renderHeader(); rerender(); }
+}
+// 우리반 화면(Homeroom)이 이 코드보다 뒤에 붙어 있으면 아직 준비 전 → 우선 수업 방을 보여 주고,
+// Homeroom 코드가 끝에서 setRoom('hr')로 우리반 방을 열어 줌(WANT_HR 표시)
+if (ROOM === 'hr' && !window.HR) { window.WANT_HR = true; setRoom('class'); } else setRoom(ROOM);
+start();   // 우리반 방으로 열려도 수업 방 자료는 뒤에서 받아 둠 → [수업]을 누르면 바로 보임
+
+// 24차: 앱을 내려 두었다가 다시 볼 때, 그사이 시간대가 바뀌었으면(예: 08:20에 보고 09:10에 다시 봄) 그 시간대의 방으로 바꿈.
+//   같은 시간대 안에서 직접 다른 방으로 바꿔 두었으면 그대로 둡니다. 아래 패널이 열려 있거나 글을 쓰는 중이면 바꾸지 않습니다.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const k = autoKey(autoRoom());
+  if (k === AUTO_KEY) return;
+  if (roomBusy()) return;   // 다음에 다시 볼 때 확인
+  AUTO_KEY = k;
+  const r = wantRoom();     // 24차-2: 오늘 수업이 없으면 낮에도 우리반
+  if (r !== ROOM && !(r === 'hr' && !window.HR)) {
+    setRoom(r);
+    toast(r === 'class' ? '수업 시간이라 수업 화면으로 바꿨어요' : '우리반 화면으로 바꿨어요', [], 2000);
+  }
+});
+
+// 27차: 홈 화면 앱 도우미(service worker) 등록 — 화면 파일을 휴대폰에 저장해 두고 빨리 열기
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 밝은·어두운 화면을 앱이 직접 준비함 → 브라우저가 색을 제멋대로 어둡게 바꾸지 않게 -->
+<meta name="color-scheme" content="light dark">
+<!-- 27차: 홈 화면 앱(PWA) 설정 — 이름·아이콘·주소창 없는 전체 화면 -->
+<title>교무수첩</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1d20" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<script>
+  // 18차: 화면 코드에 오류가 나면 내용을 적어 두었다가 알림에 보여 줌(휴대폰에서도 원인을 볼 수 있게)
+  window.JS_ERRS = [];
+  window.addEventListener('error', e => { window.JS_ERRS.push((e.message || '오류') + ' · ' + (e.lineno || '?') + '줄'); });
+</script>
+<!--
+  교무수첩 — 수업 방 화면 (Index.html) · 18차 (맨 위 [수업][우리반] 방 전환 줄, 마지막에 쓴 방으로 열림. 우리반 방 화면은 Homeroom.html — 서버가 body 안의 HOMEROOM 표시 자리에 끼워 넣음. 17차: 날짜별 '결과만' 기본, 교시 묶음마다 '나이스 모두' 버튼으로 결과 나이스 체크를 한 번에. 16차: 반 타원 '2-11 확통', 수업 줄에 '확통 · 23명 · 2-7', 비고 '전출' 학생 제외는 서버에서, 날짜별 기록은 늦은 교시가 위로. 15차: '학생별' 탭: 반 학생의 발표·칭찬·메모 횟수와 전체 내용, 반 고르기 패널 맨 아래 버전 표시, 날짜별 수업 상자에 '일정 확인' 시각. 14차: 위 줄에 '출결 확인' 버튼. 13차: 알림을 엄지 닿는 화면 가운데로. 12차: 날짜별 위 줄 넘침·바탕 끊김·‹ › 크기, 저장본 동기화·오프라인 재시도·지우기 경합 수정)
+  휴대폰 브라우저 안에서 실행됩니다. 위쪽 <style>은 모양, 아래쪽 <script>는 동작입니다.
+  시트를 읽고 쓰는 일은 직접 하지 못하고, 반드시 run('Code.gs의 함수이름', ...)으로 서버에 부탁합니다.
+-->
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#6b7280; --line:#e5e2dc; --accent:#3F6F8F;
+    --soft:#eceae5; --on:#fff; --phbg:#e9e6e0; --sheet:#fff;
+    /* 유형별 색 — 날짜별 화면과 학생 칸에서 같은 색을 씁니다 */
+    /* 빨강 없이 두 색 계열(시안 C). --결과진함은 경고 글씨·띠용 */
+    --결과:#B5763A; --메모:#8C7B6B;     /* 윗줄: 갈색 계열 */
+    --발표:#3F6F8F; --칭찬:#5B8A86;     /* 아랫줄: 푸른 계열 */
+    --결과진함:#7E4F22; --결과옅음:#F8F0E6; --결과테:#E6D2BA;
+    /* 23차: 방 색. 수업 방 = 푸른색(발표), 우리반 방 = 갈색(메모). --accent는 글씨용, --방색은 채우는 버튼용 */
+    --방색:var(--발표); --발표테:#BCD0DE;
+  }
+  html[data-room="hr"]{--accent:#6E5E50; --방색:var(--메모)}
+  /* 어두운 모드(휴대폰·브라우저 설정이 어두울 때). 유형 4색은 밝은 모드와 똑같이 씀 */
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#1c1d20; --card:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
+      --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet:#33363b;
+      --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
+    }
+    html[data-room="hr"]{--accent:#C4B19E}
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  /* 바탕색은 html 한 곳에만 칠함. body에도 칠하면 삼성 인터넷 어두운 모드가 둘을 서로 다른 색으로 바꿔서,
+     내용이 끝나는 곳(body 끝)에서 바탕이 어중간하게 끊겨 보였음 */
+  html{background:var(--bg)}
+  body{background:transparent;min-height:100vh}
+  html,body{margin:0;color:var(--ink);
+    font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:15px}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  /* 스크롤 막대 숨기기 (스크롤은 그대로 됨) */
+  html,body,.sheet{scrollbar-width:none;-ms-overflow-style:none}
+  /* 앱 안에서 끝까지 내린 뒤 더 내려도 바깥(구글 사이트)이 같이 밀리지 않게 */
+  html,body,.sheet{overscroll-behavior:contain}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
+
+  /* 18차: 맨 위 방 전환 줄 [수업][우리반] — 얇게(30px). 고른 방은 바탕을 한 단계 밝게 */
+  .rooms{display:flex;gap:4px;padding:4px 3px 2px}
+  .rooms button{flex:1;height:30px;border-radius:8px;font-size:14px;font-weight:700;color:var(--sub)}
+  .rooms button.on{background:var(--soft);color:var(--ink)}
+  /* 22차: 고른 방은 대표색으로 (수업=푸른 청록, 우리반=갈색), 아래 탭 밑줄도 같은 색 */
+  .rooms button.on[data-room="class"]{background:var(--발표);color:#fff}
+  .rooms button.on[data-room="hr"]{background:var(--메모);color:#fff}
+
+  /* 맨 위 탭 */
+  .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+  .tabs{display:flex}
+  .tabs button{flex:1;padding:3px 0 7px;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}
+  .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
+  #roomClass .tabs button.on{border-bottom-color:var(--발표)}
+  #roomHr .tabs button.on{border-bottom-color:var(--메모)}
+  .bar{display:flex;gap:8px;padding:8px 3px;align-items:center}
+  .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-weight:600;white-space:nowrap}
+  .chip small{font-weight:400;color:var(--sub);margin-left:4px}
+  .grow{flex:1}
+  .lesson{padding:0 6px 8px;font-size:14px;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lesson.none{color:var(--sub);font-weight:400}
+  .icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:17px}
+  /* 수업 기록 화면 위 줄: '교시'·'반' 타원과 새로고침 원을 같은 높이(38px)로. ↻ 글씨 크기는 그대로 */
+  #barRec .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden}
+  #barRec .icon{width:38px;height:38px;font-size:21px;line-height:1}
+  /* 출결 확인 버튼(14차): 확인 전은 테두리만, 확인되면 채움. 23차: 갈색 → 수업 방 색(푸른색) */
+  #barRec #attChip{flex:none;font-size:14px;padding:0 10px;color:var(--accent);border-color:var(--발표테)}
+  #barRec #attChip.done{background:var(--발표);border-color:var(--발표);color:#fff}
+  #barRec #attChip.ask{background:var(--card);color:var(--accent);border-color:var(--발표)}
+  #barRec .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+
+  /* 학생 격자 */
+  /* 휴대폰은 한 줄에 3명(얼굴이 잘 보이게), 넓은 화면은 5~6명 */
+  /* 사진 사이 간격은 좁게, 좌우 여백 0 (구글 사이트 자체 여백이 있으므로).
+     아래 80px: 사이트 상자가 화면보다 길 때 마지막 줄이 가리지 않게 */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 0 80px}
+  @media (min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
+  @media (min-width:900px){.grid{grid-template-columns:repeat(6,1fr)}}
+  .st{position:relative;background:var(--card);border-radius:8px;padding:2px 2px 5px;text-align:center;border:1px solid var(--line)}
+  .st:active{transform:scale(.97)}
+  .ph{width:100%;aspect-ratio:3/4;border-radius:6px;background:var(--phbg) center/cover no-repeat}
+  .st .nm{font-size:15px;margin-top:4px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st .nm small{font-size:12px;font-weight:600;color:var(--sub);margin-right:3px}
+  .st.out .ph{filter:grayscale(1) opacity(.45)}
+  .flag{position:absolute;top:4px;left:4px;right:4px;color:#fff;font-size:12px;font-weight:700;border-radius:5px;padding:2px 0}
+  .dots{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}
+  .dot{min-width:20px;height:20px;border-radius:10px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px}
+
+  /* 아래에서 올라오는 패널 */
+  .dim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:16px 16px 0 0;
+    padding:14px 14px calc(64px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;
+    transform:translateY(105%);transition:transform .18s ease-out}
+  .sheet.open{transform:none}
+  /* 패널 경계: 선 대신 패널 바탕을 뒤 화면보다 한 단계 밝게 */
+  .sheet{background:var(--sheet)}
+  /* 학생 패널: 위(사진·이름·유형 버튼)는 움직이지 않고, 아래 목록(.sbody)만 스크롤 */
+  .sheet.stu{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  .sheet.stu .who{flex:none;touch-action:none;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .sheet.stu .sbody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;
+    margin:0 -14px;padding:0 14px calc(64px + env(safe-area-inset-bottom));scrollbar-width:none}
+  .sheet.stu .sbody::-webkit-scrollbar{display:none}
+  .dim{touch-action:none}
+  body.locked{overflow:hidden}
+  /* 학생 패널: 왼쪽 큰 사진, 오른쪽 위 학번·이름, 그 아래 유형 버튼 2×2 */
+  .who{display:flex;gap:14px;align-items:stretch}
+  .who .ph{width:40%;max-width:170px;flex:none;align-self:flex-start}
+  .who .side{flex:1;min-width:0;display:flex;flex-direction:column}
+  .who .nmL{font-size:21px;font-weight:800;line-height:1.25}
+  .who .nmL small{font-size:15px;font-weight:600;color:var(--sub);margin-right:6px}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:12px}
+  .types button{min-height:46px;border-radius:10px;color:#fff;font-weight:700;font-size:15px;letter-spacing:.5px}
+  .mini{font-size:13px;color:var(--sub);margin-top:10px}
+  .tl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  /* 오늘 기록 칩 = 버튼 두 개(내용 | ✕). 위 유형 버튼과 같은 '버튼'이라 어두운 모드에서도 같은 색으로 보임 */
+  .tag{display:inline-flex;align-items:stretch}
+  .tag button{color:#fff;font-size:13px;font-weight:600;min-height:36px}
+  .tag .tb{border-radius:18px 0 0 18px;padding:0 8px 0 12px;text-align:left}
+  .tag .x{border-radius:0 18px 18px 0;min-width:40px;padding:0 10px;border-left:1px solid rgba(255,255,255,.35)}
+  .tag .x.ask{background:#fff !important;color:#7E4F22}
+  .cnt{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+  .cnt span b{font-size:15px}
+
+  /* 반·교시 고르기 목록 */
+  .pick button{display:block;width:100%;text-align:left;padding:13px 6px;border-bottom:1px solid var(--line)}
+  .pick button.on{color:var(--accent);font-weight:700}
+  .pick h4{margin:14px 0 4px;color:var(--sub);font-size:13px}
+  .periods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
+  .periods button{padding:12px 0;border:1px solid var(--line);border-radius:10px}
+  .periods button.on{background:var(--방색);color:#fff;border-color:var(--방색)}   /* 23차: 초록 → 방 색 */
+
+  /* 저장 알림 */
+  /* 알림은 '처음 화면의 사진 둘째 줄(4·5·6번) 바로 아래' 높이에 띄움.
+     - 아래 끝에 두면: 구글 사이트 상자가 휴대폰 화면보다 길어 앱 바닥이 화면 밖 → 반쯤 잘렸었음
+     - 맨 위에 두면: 엄지가 닿기 어려움
+     위 고정 줄에서 사진 두 줄만큼 내려온 자리라 상자 길이와 상관없이 늘 화면 안, 엄지도 닿음 */
+  .toast{position:fixed;left:10px;right:10px;top:8px;z-index:30;background:#22262b;color:#fff;
+    border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
+  /* 알림 글자 부분은 눌러도 아래 사진이 눌림(알림이 떠 있어도 다음 학생 바로 기록 가능). 버튼만 알림이 받음 */
+  .toast.show{opacity:1}
+  .toast.show button{pointer-events:auto}
+  .toast .grow{font-size:14px}
+  .toast button{color:#9fe0c8;font-weight:700;padding:10px 10px;min-height:40px}
+
+  /* 내용 입력 창 */
+  textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
+  .row2{display:flex;gap:8px;margin-top:10px}
+  .btn{flex:1;padding:13px 0;border-radius:10px;font-weight:700;background:var(--soft)}
+  .btn.pri{background:var(--방색);color:#fff}   /* 23차: 초록 → 방 색(수업 푸른색, 우리반 갈색) */
+
+  /* 날짜별 화면 */
+  .lessons{margin:8px 3px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .lessons h5{margin:0 0 4px;font-size:12px;color:var(--sub)}
+  .lessons div{padding:3px 0}
+  .lessons .src{font-size:11px;color:var(--sub);font-weight:400}
+  /* 15차: 아침 예약 작업이 일정을 마지막으로 확인한 시각. 오늘 확인이 안 됐으면 갈색 글씨 */
+  .lessons .chk{font-size:12px;color:var(--sub);margin-top:4px;padding:0}
+  .lessons .chk.old{color:var(--결과진함);font-weight:600}
+  /* 15차 학생별 화면: 한 줄에 학생 한 명 (작은 사진 | 번호 이름 | 발표·칭찬·메모 횟수) */
+  #viewStu{padding-bottom:80px}
+  .stuSum{margin:8px 4px 6px;font-size:13px;color:var(--sub)}
+  .stuSum b{color:var(--결과진함);font-size:15px}
+  .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);
+    margin:0 0 5px;border-radius:10px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-left:4px solid var(--line)}
+  .srow.zero{border-left-color:var(--결과)}        /* 발표 0회: 왼쪽 갈색 띠 */
+  .srow .ph{width:38px;flex:none;border-radius:5px}
+  .srow .nm2{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .srow .nm2 small{font-size:12px;color:var(--sub);margin-right:4px}
+  .srow .cs{flex:none;font-size:13px;color:var(--sub);white-space:nowrap}
+  .srow .cs b{font-size:15px;color:var(--ink);margin-left:2px}
+  .srow .cs b.z{color:var(--결과진함)}
+  #viewStu .list{margin:0 3px}
+  #barStu .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
+  #barStu .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+  #barStu .seg{flex:none;height:38px;align-items:stretch}
+  #barStu .seg button{padding:0 9px}
+  /* 학생 전체 기록 패널 */
+  .dhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+  .dhead .ph{width:56px;flex:none;border-radius:6px}
+  .dsec{margin:14px 0 4px;font-size:14px;font-weight:700}
+  .drow{display:block;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4}
+  .drow small{color:var(--sub);margin-right:6px}
+  .drow i{color:var(--sub)}
+  .ver{font-size:12px;color:var(--sub);padding:16px 6px 4px}
+  .ver.old{color:var(--결과진함);font-weight:600}
+  .warn{margin:8px 3px 0;background:var(--결과옅음);border:1px solid var(--결과테);color:var(--결과진함);border-radius:10px;padding:10px 12px;font-size:14px}
+  .warn button{color:var(--결과진함);text-decoration:underline;margin-right:8px;padding:6px 2px}
+  .st .wait{position:absolute;bottom:30px;left:6px;right:6px;background:#7E4F22;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:2px 0}
+  #viewDay{padding-bottom:80px}
+  .grp{margin:12px 4px 4px;font-size:13px;color:var(--sub);font-weight:700}
+  /* 17차: 교시 묶음 제목 줄 오른쪽 '나이스 모두' 버튼 (출결 확인 버튼과 같은 갈색 계열) */
+  .grp.has{display:flex;align-items:center;gap:8px}
+  .grp.has span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grp .nall{flex:none;height:34px;padding:0 12px;border-radius:17px;font-size:13px;font-weight:700;
+    background:var(--card);border:1px solid var(--발표테);color:var(--accent)}   /* 23차: 갈색 → 푸른색 */
+  .grp .nall.done{background:var(--발표);border-color:var(--발표);color:#fff}
+  .grp .nall.ask{background:var(--card);border-color:var(--발표);color:var(--accent)}
+  .rec{display:flex;gap:10px;align-items:center;background:var(--card);margin:0 3px 6px;border-radius:10px;padding:7px 10px;border:1px solid var(--line)}
+  .rec .ph{width:38px;flex:none;border-radius:5px}
+  .rec .tx{flex:1;min-width:0}
+  .rec .tx div{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rec.chk{padding:9px 10px}
+  .rec.chk .tx b{color:var(--결과진함)}
+  .rec .tt{flex:none;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:3px 7px}
+  .nice{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--sub);gap:2px}
+  .nice{min-width:44px;min-height:44px;justify-content:center}
+  .nice input{width:26px;height:26px;accent-color:var(--accent)}
+  .seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
+  .seg button{padding:9px 10px;border-radius:7px;font-size:13px;white-space:nowrap}
+  .seg button.on{background:var(--on);font-weight:700}
+  .sync{font-size:12px;color:var(--sub);padding:2px 6px 4px}
+  .empty{text-align:center;color:var(--sub);padding:40px 0}
+  .load{text-align:center;color:var(--sub);padding:60px 16px;word-break:break-all}
+  /* 날짜별 위 줄: ‹ 날짜 › 와 전체/결과만이 휴대폰 폭에 한 줄로 들어가게.
+     삼성 인터넷은 날짜 칸을 크게 그려서 줄이 화면보다 넓어졌음 → 날짜 칸이 남는 폭만 쓰도록(min-width:0) */
+  #barDay{gap:5px}
+  /* 원·날짜 타원·전체/결과만은 수업 기록 화면 위 줄처럼 모두 38px 높이, ‹ › 기호는 원에 맞게 크게 */
+  #barDay .icon{width:38px;height:38px;font-size:30px;line-height:1;font-weight:300;padding:0 0 4px;
+    display:flex;align-items:center;justify-content:center}
+  #barDay input[type=date]{flex:1 1 0;min-width:0;width:0;height:38px;padding:0 8px;font-size:14px}
+  #barDay .seg{flex:none;height:38px;align-items:stretch}
+  #barDay .seg button{padding:0 8px}
+  /* 혹시 무엇이 화면보다 넓어져도 앱 전체가 옆으로 밀리지 않게 (clip은 위 탭 고정(sticky)을 망가뜨리지 않음) */
+  html,body{overflow-x:clip;max-width:100%}
+  input[type=date]{font:inherit;border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:var(--card);color:var(--ink)}
+
+  /* 27차: 로그인 화면 (출입증이 없을 때만) */
+  #login{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+  #login .lg-in{width:100%;max-width:340px;text-align:center}
+  #login .lg-title{font-size:28px;font-weight:700;color:var(--ink);margin-bottom:10px}
+  #login .lg-sub{font-size:15px;color:var(--sub);line-height:1.6;margin-bottom:26px}
+  #login .lg-g{min-height:44px;display:flex;justify-content:center;color:var(--sub);font-size:14px}
+  #login .lg-msg{min-height:22px;margin:12px 0;color:var(--결과진함);font-size:14px}
+  #login .lg-link{background:none;border:0;color:var(--sub);text-decoration:underline;font-size:14px;padding:8px}
+  #login .lg-code{margin-top:10px}
+  #login .lg-code input{font-size:22px;letter-spacing:4px;width:150px;text-align:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+  #login .lg-code button{font-size:16px;padding:10px 16px;margin-left:6px;border:0;border-radius:10px;background:var(--방색);color:#fff}
+  #login .lg-help{font-size:12px;color:var(--sub);margin-top:10px;line-height:1.5}
+  .lg-out{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div id="roomClass">
+<div class="top">
+  <div class="rooms"><button data-room="class" class="on" onclick="setRoom('class')">수업</button><button data-room="hr" onclick="setRoom('hr')">우리반</button></div>
+  <div class="tabs">
+    <button id="tabRec" class="on" onclick="showView('rec')">수업 기록</button>
+    <button id="tabDay" onclick="showView('day')">날짜별</button>
+    <button id="tabStu" onclick="showView('stu')">학생별</button>
+  </div>
+  <div class="bar" id="barRec">
+    <button class="chip" id="periodChip" onclick="openPicker()"></button>
+    <button class="chip grow" id="classChip" onclick="openPicker()" style="text-align:left"></button>
+    <button class="chip" id="attChip" onclick="tapAttend()" style="display:none"></button>
+    <button class="icon" onclick="reloadAll()" title="새로고침" aria-label="새로고침">↻</button>
+  </div>
+  <div class="lesson" id="lessonLine" style="display:none"></div>
+  <div class="bar" id="barStu" style="display:none">
+    <button class="chip grow" id="stuClassChip" onclick="openPicker()" style="text-align:left"></button>
+    <div class="seg">
+      <button id="sFew" class="on" onclick="setStuSort('few')">발표 적은 순</button>
+      <button id="sNo" onclick="setStuSort('no')">번호순</button>
+    </div>
+  </div>
+  <div class="bar" id="barDay" style="display:none">
+    <button class="icon" onclick="moveDay(-1)" aria-label="전날">‹</button>
+    <input type="date" id="dayInput" onchange="loadDay(this.value)">
+    <button class="icon" onclick="moveDay(1)" aria-label="다음날">›</button>
+    <div class="seg">
+      <button id="fAll" onclick="setFilter('all')">전체</button>
+      <button id="fAtt" class="on" onclick="setFilter('att')">결과만</button>
+    </div>
+  </div>
+</div>
+
+<div id="syncBar" class="sync" style="display:none"></div>
+<div id="pendBar"></div>
+<div id="viewRec"><div class="load">불러오는 중…</div></div>
+<div id="viewDay" style="display:none"></div>
+<div id="viewStu" style="display:none"></div>
+</div>
+
+<!--HOMEROOM-->
+
+<div class="dim" id="dim" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="grow" id="toastMsg"></span><span id="toastBtns"></span></div>
+
+<script>
+// ───────── 0. 서버 부르기 (27차: 깃허브 화면 → 앱스 스크립트 데이터 입구) ─────────
+// 화면은 깃허브에 있고, 시트·사진은 앱스 스크립트가 가지고 있습니다.
+// run('함수이름', ...)을 부르면 fetch로 {fn, args, token}을 보내고, 답(JSON)을 돌려받습니다.
+// token(출입증)이 없거나 끝났으면 로그인 화면을 띄우고, 로그인이 끝나면 하던 일을 이어서 합니다.
+const API_URL = '__API_URL__';               // 앱스 스크립트 '데이터 입구' 배포 주소(/exec)
+const GOOGLE_CLIENT_ID = '728219367128-2kfm5thvu4a3q7skom08idts91kf5l89.apps.googleusercontent.com';    // Google Cloud에서 만든 클라이언트 ID (공개돼도 괜찮음)
+const AKEY = 'gyomu-auth-v1';                // 출입증을 휴대폰에 저장하는 이름
+function authToken() { try { return (JSON.parse(localStorage.getItem(AKEY) || 'null') || {}).token || ''; } catch (e) { return ''; } }
+async function api(fn, args, token) {
+  // 글자(text/plain)로 보내야 브라우저가 '먼저 물어보기(preflight)'를 하지 않아 앱스 스크립트와 잘 통함
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ fn, args, token }), redirect: 'follow' });
+  let j;
+  try { j = await res.json(); } catch (e) { throw new Error('서버 답을 읽지 못했어요 (' + res.status + ')'); }
+  if (!j.ok) { const err = new Error(j.error || '서버 오류'); err.auth = !!j.auth; throw err; }
+  return j.result;
+}
+function run(fn, ...args) {
+  const t = authToken();
+  if (!t) return needLogin().then(() => run(fn, ...args));
+  return api(fn, args, t).catch(e => {
+    if (!e.auth) throw e;
+    try { localStorage.removeItem(AKEY); } catch (x) {}
+    return needLogin().then(() => run(fn, ...args));
+  });
+}
+
+// ── 로그인 화면 ── (출입증이 없을 때만 보임. 한 번 로그인하면 30일, 쓸 때마다 다시 30일)
+let loginJob = null, loginDone = null;
+function needLogin() {
+  if (loginJob) return loginJob;
+  loginJob = new Promise(ok => { loginDone = ok; });
+  showLogin();
+  return loginJob;
+}
+function finishLogin(res) {
+  try { localStorage.setItem(AKEY, JSON.stringify({ token: res.token, at: Date.now() })); } catch (e) {}
+  const box = $('login'); if (box) box.remove();
+  document.body.classList.remove('locked');
+  const done = loginDone; loginJob = null; loginDone = null;
+  if (done) done();
+}
+function loginMsg(t) { const m = $('loginMsg'); if (m) m.textContent = t || ''; }
+function showLogin() {
+  if ($('login')) return;
+  const box = document.createElement('div');
+  box.id = 'login';
+  box.innerHTML = `<div class="lg-in">
+      <div class="lg-title">교무수첩</div>
+      <div class="lg-sub">선생님 구글 계정으로 한 번 로그인하면<br>30일 동안 다시 묻지 않아요.</div>
+      <div id="gBtn" class="lg-g">구글 로그인 버튼 불러오는 중…</div>
+      <div id="loginMsg" class="lg-msg"></div>
+      <button class="lg-link" onclick="showCodeBox()">숫자 코드로 들어가기</button>
+      <div id="codeBox" class="lg-code" style="display:none">
+        <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" autocomplete="one-time-code">
+        <button onclick="sendCode()">들어가기</button>
+        <div class="lg-help">PC의 앱스 스크립트 편집기에서 '로그인코드만들기'를 실행하면 나오는 숫자예요 (10분 동안).</div>
+      </div>
+    </div>`;
+  document.body.appendChild(box);
+  document.body.classList.add('locked');
+  loadGoogleButton();
+}
+function loadGoogleButton() {
+  const draw = () => {
+    try {
+      google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: true, use_fedcm_for_prompt: true });
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      $('gBtn').textContent = '';
+      google.accounts.id.renderButton($('gBtn'), { theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 260 });
+    } catch (e) { $('gBtn').textContent = '구글 로그인 버튼을 띄우지 못했어요. 숫자 코드로 들어가 주세요.'; }
+  };
+  if (window.google && google.accounts && google.accounts.id) return draw();
+  const sc = document.createElement('script');
+  sc.src = 'https://accounts.google.com/gsi/client'; sc.async = true;
+  sc.onload = draw;
+  sc.onerror = () => { $('gBtn').textContent = '구글 로그인을 불러오지 못했어요 (인터넷 확인). 숫자 코드로도 들어갈 수 있어요.'; };
+  document.head.appendChild(sc);
+}
+async function onGoogle(r) {
+  loginMsg('확인 중…');
+  try { finishLogin(await api('login', [r.credential])); }
+  catch (e) { loginMsg(e.message); }
+}
+function showCodeBox() { $('codeBox').style.display = ''; $('codeIn').focus(); }
+async function sendCode() {
+  loginMsg('확인 중…');
+  try { finishLogin(await api('loginCode', [$('codeIn').value])); }
+  catch (e) { loginMsg(e.message); }
+}
+async function logout() {
+  if (!confirm('이 휴대폰에서 로그아웃할까요? 다시 쓰려면 로그인해야 해요.')) return;
+  try { await api('logout', [], authToken()); } catch (e) {}
+  try { localStorage.removeItem(AKEY); } catch (e) {}
+  location.reload();
+}
+
+// ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
+const UI_VERSION = '27차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const TYPES = ['결과','발표','칭찬','메모'];
+const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
+const S = {
+  data: null,        // 서버에서 받은 명단·시간표 등
+  cls: null,         // 지금 보고 있는 수업반 (예 '2-7')
+  period: '',        // 지금 교시 (예 '3')
+  all: [],           // 모든 기록 (휴대폰에 들고 있으면서 화면을 바로 그림)
+  photos: {},        // 학번 → 사진(글자로 바꾼 이미지)
+  dayDate: null, dayFilter: 'att',   // 17차: 날짜별은 '결과만'이 기본
+  view: 'rec',
+  stuSort: 'few',    // 학생별 화면 정렬: 'few' 발표 적은 순 / 'no' 번호순
+  loadedAt: 0,       // 마지막으로 서버에서 받아 온 시각
+  manualAt: 0,       // 선생님이 반을 직접 바꾼 시각 (자동 선택보다 우선)
+  gone: new Map()    // 방금 지운 줄 번호 → 지운 시각 (새로 받는 도중에 지운 기록이 되살아나지 않게)
+};
+const $ = id => document.getElementById(id);
+const color = t => `var(--${t})`;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const subjectOf = cls => ((S.data && S.data.classes.find(c => c.id === cls)) || {}).subject || '';
+const shortNo = id => String(id).slice(-2).replace(/^0/, '');
+const pad = n => String(n).padStart(2, '0');
+const ymdOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;   // 휴대폰 시각 기준 'yyyy-mm-dd'
+const localYMD = () => ymdOf(new Date());
+const newUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);  // 기록 번호표
+let KEY = 0;   // 기록마다 붙이는 휴대폰 안의 번호 (시트 줄 번호가 생기기 전에도 가리킬 수 있게)
+
+// 서버가 보낸 배열 [줄, 날짜, 교시, 반, 학번, 이름, 유형, 내용, 나이스, 수업 제목] → 다루기 쉬운 객체
+const toRec = a => ({ k: ++KEY, row: a[0], date: a[1], period: String(a[2]), cls: a[3], id: String(a[4]),
+                      name: a[5], type: a[6], content: a[7], nice: a[8], title: a[9] || '' });
+const shortSub = sub => ({ '확률과통계': '확통', '통합수학2': '통수' }[sub] || sub);
+const lessonNow = () => S.data.todays.find(t => t.cls === S.cls && t.period === S.period);
+const byKey = k => S.all.find(r => r.k === k);
+const unsaved = () => S.all.filter(r => !r.row && r.failed);   // 저장 못 하고 휴대폰에 보관 중인 기록
+// '출결 확인' 줄 = 학번이 비어 있는 결과 기록 (내용 '결석 없음'). 학생 기록과 섞이지 않게 학번으로 구별
+const isCheck = r => !r.id && r.type === '결과';
+
+// 서버에서 새로 받은 기록과 휴대폰이 가진 기록 합치기.
+// t0 = 서버에 묻기 시작한 시각. 그 뒤에 휴대폰에서 생긴 변화(저장·지움·고침)는 서버 목록에 아직 없을 수 있으므로 살립니다.
+function mergeRecords(list, t0) {
+  const byRow = new Map(S.all.filter(r => r.row).map(r => [r.row, r]));
+  const fresh = list.map(toRec).filter(r => !(S.gone.get(r.row) >= t0));
+  fresh.forEach(r => {
+    const loc = byRow.get(r.row);
+    if (loc && loc.id === r.id) {
+      r.k = loc.k;                                             // 열려 있는 패널이 같은 기록을 계속 가리키도록
+      if (loc.editedAt >= t0) { r.content = loc.content; r.nice = loc.nice; }
+    }
+  });
+  const rows = new Set(fresh.map(r => r.row));
+  const keep = S.all.filter(r => !r.row || (r.savedAt >= t0 && !rows.has(r.row)));
+  S.all = fresh.concat(keep);
+}
+
+// ───────── 2. 시작 ─────────
+// ───────── 빠른 시작: 지난번에 받은 데이터를 휴대폰에 저장해 두고, 앱을 열면 그걸 먼저 보여 줌 ─────────
+// 서버에서 새 데이터가 오면(보통 몇 초 뒤) 조용히 바꿔 끼웁니다. 저장본이 보이는 동안에도 기록은 정상으로 저장됩니다.
+const CKEY = 'initCache-v1';
+// 저장본에는 '지금 휴대폰이 가진 기록'을 넣음 → 앱에서 저장·지움·고침·나이스 체크한 것도 다음에 열 때 바로 보임
+// (서버 줄 번호가 있는 기록만. 아직 못 보낸 기록은 따로 pendingRecs-v1 보관함에 있음)
+const toArr = r => [r.row, r.date, r.period, r.cls, r.id, r.name, r.type, r.content, r.nice, r.title];
+function saveCache() {
+  if (!S.data || S.fromCache) return;          // 서버 데이터를 한 번도 못 받았으면 저장본을 덮어쓰지 않음
+  try {
+    localStorage.setItem(CKEY, JSON.stringify(Object.assign({}, S.data, { records: S.all.filter(r => r.row).map(toArr) })));
+  } catch (e) { /* 저장 공간이 모자라면 건너뜀 */ }
+}
+// '지금 수업' 고르기 (서버와 같은 규칙, 휴대폰 시각 기준): ① 시작 10분 전~끝 → ② 다음 수업 → ③ 마지막 수업
+const BELLS = { '1': '08:30', '2': '09:30', '3': '10:30', '4': '11:30', '5': '13:30', '6': '14:30', '7': '15:30' };  // Code.gs와 같은 기본 시정표
+const toMin = t => { const m = String(t || '').match(/(\d{1,2}):(\d{2})/); return m ? m[1] * 60 + +m[2] : 9999; };
+function pickCurrent(todays) {
+  const n = new Date(), now = n.getHours() * 60 + n.getMinutes();
+  const timed = todays.filter(t => toMin(t.start) < 9999);
+  return timed.find(t => now >= toMin(t.start) - 10 && now < toMin(t.start) + 50) ||
+         timed.find(t => toMin(t.start) > now) || todays[todays.length - 1] || null;
+}
+function showCached() {
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(CKEY) || 'null'); } catch (e) {}
+  if (!d || !d.students || !d.classes) return false;
+  const today = localYMD();
+  S.data = d; S.fromCache = true;
+  if (d.today !== today) {          // 다른 날 저장본: 저장본 안의 수업 일정·시간표로 오늘 수업을 휴대폰에서 직접 계산
+    d.today = today; d.day = '일월화수목금토'[new Date().getDay()];
+    const bell = {};                 // 교시 → 시작 시각 (시간표에 적힌 시각, 없으면 기본 시정표)
+    (d.timetable || []).forEach(t => { if (t.period && t.start) bell[t.period] = t.start; });
+    const L = lessonsOn(today);
+    d.mode = L.src === '노션 수업 일정' ? 'schedule' : 'timetable';
+    d.todays = L.list.map(t => ({ period: t.period, cls: t.cls, title: t.title, start: bell[t.period] || BELLS[t.period] || '' }))
+      .sort((a, b) => toMin(a.start) - toMin(b.start) || Number(a.period) - Number(b.period));
+  }
+  S.all = (d.records || []).map(toRec);
+  restorePending(); restored = true;
+  const cur = pickCurrent(d.todays || []);
+  const keepCls = S.cls || (d.classes[0] || {}).id || null;
+  S.cls = cur ? cur.cls : keepCls; S.period = cur ? cur.period : '';
+  $('syncBar').textContent = '지난번 저장본 표시 중 · 최신 기록 받는 중…'; $('syncBar').style.display = '';
+  renderHeader(); rerender();
+  loadPhotos(studentsOf(S.cls).map(s => s.id));
+  if (typeof checkNoLesson === 'function') checkNoLesson();   // 24차-2
+  return true;
+}
+
+let restored = false;
+// 서버에서 받는 중에 또 부르면(1분 재시도·화면 복귀·↻가 겹칠 때) 새로 묻지 않고 진행 중인 것을 같이 기다림
+let startJob = null;
+function start(quiet) {
+  if (!startJob) startJob = startOnce(quiet).finally(() => { startJob = null; });
+  return startJob;
+}
+async function startOnce(quiet) {
+  const t0 = Date.now();
+  if (!S.data && !quiet) showCached();
+  try {
+    const d = await run('getInitData');
+    const first = !S.data || S.fromCache;               // 앱을 열고 처음 받는 진짜 데이터
+    const dayChanged = !S.data || S.data.today !== d.today;
+    S.data = d; S.fromCache = false;
+    $('syncBar').style.display = 'none';
+    mergeRecords(d.records, t0);
+    if (!restored) { restorePending(); restored = true; }
+    saveCache();
+    S.loadedAt = Date.now();
+    // 처음 열 때(저장본을 보는 사이 반을 직접 바꿨으면 그대로), 날짜가 바뀌었을 때, 직접 고른 지 50분이 지났을 때
+    // → '지금 수업'으로 자동 선택
+    const auto = first ? !S.manualAt : (!quiet || dayChanged || Date.now() - S.manualAt > 50 * 60000);
+    if (auto) {
+      const cur = d.current;
+      const keepCls = S.cls && d.classes.some(c => c.id === S.cls);
+      // 오늘 수업이 없으면(시험 기간 등) 반은 그대로 두고 교시만 비움 → 직접 골라 기록 가능
+      S.cls = cur ? cur.cls : (keepCls ? S.cls : ((d.classes[0] || {}).id || null));
+      S.period = cur ? cur.period : '';
+      S.manualAt = 0;
+    }
+    renderHeader();
+    rerender();
+    loadPhotos(studentsOf(S.cls).map(s => s.id));
+    retryPending();
+    checkNoLesson();   // 24차-2: 오늘 수업이 없으면 우리반으로
+    return true;
+  } catch (e) {
+    if (S.fromCache) {         // 저장본은 보이는데 서버에 못 닿음 → 저장본으로 계속 사용(기록은 휴대폰에 보관됐다가 나중에 저장)
+      $('syncBar').textContent = '최신 기록을 받지 못했어요 · 지난번 저장본 표시 중 (↻로 다시 시도)';
+      return false;
+    }
+    if (quiet) return false;   // 뒤에서 조용히 새로 받다가 실패한 건 무시(화면은 그대로 사용 가능)
+    $('viewRec').innerHTML = `<div class="load">불러오지 못했습니다.<br>${esc(e && e.message)}<br><br>
+      ① 인터넷 연결을 확인하고 ↻ 또는 페이지 새로고침을 해 주세요.<br>
+      ② 휴대폰은 <b>삼성 인터넷</b>으로 여세요. (크롬에 구글 계정이 여러 개면 기본 계정이 시트 주인이 아닐 때 실패합니다)</div>`;
+    return false;
+  }
+}
+async function reloadAll() {
+  toast('새로 불러오는 중…', [], 0);
+  const ok = await start(true);
+  toast(ok ? '최신 기록으로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
+}
+
+// 앱을 내려 두었다가 다시 열면: 10분 이상 지났으면 조용히 새로 받기 + 못 보낸 기록 다시 보내기
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !S.data) return;
+  if (Date.now() - S.loadedAt > 10 * 60000) start(true); else retryPending();
+});
+// 인터넷이 다시 연결되면 바로 보냄. 저장본만 보고 있던 중이면 최신 데이터도 다시 받음
+window.addEventListener('online', () => { if (S.fromCache) start(true); else retryPending(); });
+// 1분마다: 저장본만 보는 중이면 다시 받기, 자정이 지났으면 새 날짜로 다시 받기, 못 보낸 기록이 있으면 다시 보내기
+setInterval(() => {
+  if (document.visibilityState !== 'visible' || !S.data) return;
+  if (S.fromCache) start(true);   // 처음에 서버에 못 닿았으면(교실 와이파이 등) 1분마다 다시 시도
+  else if (localYMD() !== S.data.today && Date.now() - S.loadedAt > 5 * 60000) start(true);
+  else if (unsaved().length) retryPending();
+}, 60000);
+
+const studentsOf = cls => S.data ? S.data.students.filter(s => s.cls === cls) : [];
+
+// ───────── 저장 못 한 기록 보관함 (휴대폰 localStorage) ─────────
+// 교실 와이파이가 끊겨 저장에 실패해도 기록을 버리지 않고 휴대폰에 보관했다가, 연결되면 자동으로 다시 보냅니다.
+// 같은 기록을 두 번 보내도 서버가 번호표(uid)로 알아보고 한 줄만 만듭니다.
+const PKEY = 'pendingRecs-v1';
+const payload = r => ({ uid: r.uid, date: r.date, period: r.period, cls: r.cls, id: r.id, name: r.name,
+                        type: r.type, content: r.content, title: r.title, check: isCheck(r) });
+function persistPending() {
+  try { localStorage.setItem(PKEY, JSON.stringify(S.all.filter(r => !r.row).map(payload))); } catch (e) {}
+  saveCache();   // 저장본 기록도 같이 최신으로
+}
+function restorePending() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {}
+  list.forEach(p => {
+    if (p && p.uid && !S.all.some(r => r.uid === p.uid))
+      S.all.push(Object.assign({ k: ++KEY, row: null, nice: !!p.check, failed: true }, p));
+  });
+}
+function renderPend() {
+  const n = S.data ? unsaved().length : 0;
+  $('pendBar').innerHTML = n ? `<div class="warn">저장 못 한 기록 <b>${n}건</b> — 휴대폰에 보관 중이며 인터넷이 되면 자동으로 보냅니다.<br>
+    <button onclick="retryPending()">지금 다시 보내기</button></div>` : '';
+}
+
+// 기록 한 줄을 서버로 보냄. 성공하면 줄 번호를 받고, 실패하면 '보관 중'으로 표시.
+function send(rec) {
+  rec.failed = false; rec.sending = true;
+  persistPending();
+  rec.job = run('addRecord', payload(rec)).then(res => {
+    rec.row = res.row; rec.date = res.date; rec.savedAt = Date.now(); rec.sending = false;
+    S.all = S.all.filter(r => r === rec || r.row !== rec.row);   // 같은 줄이 두 번 보이지 않게
+    persistPending(); renderPend();
+    return res;
+  }, e => {
+    rec.failed = true; rec.sending = false;
+    persistPending(); renderPend(); rerender();
+    throw e;
+  });
+  return rec.job;
+}
+let retrying = false;
+async function retryPending() {
+  if (retrying || !S.data) return;
+  const list = unsaved();
+  if (!list.length) return renderPend();
+  retrying = true;
+  let sent = 0;
+  try {
+    for (const r of list) { try { await send(r); sent++; } catch (e) { break; } }   // 하나라도 실패하면 다음 기회에
+  } finally {
+    retrying = false; renderPend(); rerender();
+    if (sent) toast(`보관 중이던 기록 ${sent}건을 저장했습니다`, [], 2500);
+  }
+}
+
+// ───────── 사진: 휴대폰 브라우저 저장소(IndexedDB)에 보관 ─────────
+// 한 번 받은 사진은 휴대폰에 넣어 두고 다음부터 서버에 묻지 않습니다.
+const DB_NAME = 'class-photos', STORE = 'p';
+let DBP = null;   // 저장소 연결은 한 번만 열어 재사용
+function idb() {
+  return DBP || (DBP = new Promise((ok, fail) => {
+    if (!window.indexedDB) return fail(new Error('no idb'));
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => { DBP = null; fail(req.error); };
+  }));
+}
+async function idbGet(ids) {               // 저장된 사진 꺼내기 → {학번: 사진}
+  const db = await idb();
+  return new Promise(ok => {
+    const out = {};
+    let left = ids.length; if (!left) return ok(out);
+    try {
+      const st = db.transaction(STORE).objectStore(STORE);
+      ids.forEach(id => {
+        const r = st.get(id);
+        r.onsuccess = () => { if (r.result) out[id] = r.result; if (--left === 0) ok(out); };
+        r.onerror = () => { if (--left === 0) ok(out); };
+      });
+    } catch (e) { ok(out); }
+  });
+}
+async function idbPut(map) {               // 받은 사진 넣어 두기 (휴대폰 저장 공간이 꽉 차면 조용히 건너뜀)
+  const db = await idb();
+  const tx = db.transaction(STORE, 'readwrite');
+  Object.keys(map).forEach(id => tx.objectStore(STORE).put(map[id], id));
+}
+async function clearPhotos() {             // 새 학년에 사진을 바꿨을 때 사용
+  closeSheet();
+  try { const db = await idb(); db.transaction(STORE, 'readwrite').objectStore(STORE).clear(); } catch (e) {}
+  S.photos = {}; ASKED.clear();
+  toast('저장된 사진을 지웠습니다. 다시 받아 옵니다.', [], 3000);
+  rerender();
+  loadPhotos(studentsOf(S.cls).map(s => s.id));
+}
+
+function paintPhotos() {
+  document.querySelectorAll('[data-ph]').forEach(el => {
+    const p = S.photos[el.dataset.ph];
+    if (p && !el.style.backgroundImage) el.style.backgroundImage = `url(${p})`;
+  });
+}
+
+// 사진 채우기: ① 앱 메모리 → ② 휴대폰 저장소 → ③ 그래도 없는 것만 서버에서 40장씩 받아 저장
+const ASKED = new Set();   // 받는 중이거나 서버에도 사진이 없던 학번 (같은 사진을 두 번 묻지 않게)
+async function loadPhotos(ids) {
+  let need = ids.filter(id => !S.photos[id] && !ASKED.has(id));
+  if (!need.length) return;
+  need.forEach(id => ASKED.add(id));
+  try { Object.assign(S.photos, await idbGet(need)); paintPhotos(); } catch (e) { /* 저장소를 못 쓰면 서버에서만 */ }
+  need = need.filter(id => !S.photos[id]);
+  for (let i = 0; i < need.length; i += 40) {
+    const part = need.slice(i, i + 40);
+    try {
+      const got = await run('getPhotos', part);
+      Object.assign(S.photos, got);
+      paintPhotos();
+      idbPut(got).catch(() => {});
+    } catch (e) { part.forEach(id => ASKED.delete(id)); }   // 인터넷 문제면 다음에 다시 시도
+  }
+}
+const phStyle = id => S.photos[id] ? `style="background-image:url(${S.photos[id]})"` : '';
+
+// ───────── 3. 수업 기록 화면 ─────────
+function renderHeader() {
+  const d = S.data;
+  const noLesson = d.mode === 'schedule' && !d.todays.length;
+  $('periodChip').innerHTML = S.period ? `${d.day} ${S.period}교시` : (noLesson ? '수업 없음' : '교시 선택');
+  // 16차: 위 반 타원은 '2-11 확통'처럼 반 + 짧은 과목명만 (출결 확인 버튼 때문에 자리가 좁음)
+  $('classChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';
+  // 16차: 인원은 아래 수업 줄에 '과목 · N명 · 반' 순서로 (예: 3교시 확통 · 23명 · 2-7 · 수업 내용)
+  const line = $('lessonLine'), L = lessonNow();
+  const cnt = c => `${shortSub(subjectOf(c))} · ${studentsOf(c).length}명 · ${c}`;
+  if (L) {
+    line.className = 'lesson';
+    line.textContent = `${L.period}교시 ${cnt(L.cls)}${L.title ? ' · ' + L.title : ''}`;
+    line.style.display = '';
+  } else if (S.cls) {   // 수업 시간이 아닐 때 반을 직접 고른 경우에도 인원은 보이게
+    line.className = 'lesson none';
+    line.textContent = cnt(S.cls) + (noLesson ? ' · 오늘 수업 없음' : '');
+    line.style.display = '';
+  } else if (noLesson) {
+    line.className = 'lesson none';
+    line.textContent = '오늘 수업 없음 · 위에서 반을 골라 기록 가능';
+    line.style.display = '';
+  } else line.style.display = 'none';
+  if (S.view !== 'rec') line.style.display = 'none';   // 수업 제목 줄은 수업 기록 화면에서만
+  renderAttend();
+}
+
+// ───────── 출결 확인 (14차) ─────────
+// 결석이 없을 때도 '확인했다'는 사실을 남기려고, 그 교시에 출결 확인 줄을 하나 저장합니다.
+// 버튼 모양: [출결 확인] (아직) → [출결 ✓] (확인 줄이 있거나, 그 교시에 학생 결과 기록이 있음)
+const attKey = r => r.date === S.data.today && r.cls === S.cls && r.period === S.period;
+const checkNow = () => S.all.find(r => isCheck(r) && attKey(r));                 // 이 교시의 출결 확인 줄
+const stuAttNow = () => S.all.some(r => r.id && ATTEND.includes(r.type) && attKey(r));  // 학생 결과 기록
+function renderAttend() {
+  const b = $('attChip');
+  if (!S.cls || !S.period) { b.style.display = 'none'; return; }   // 교시를 모르면 숨김(무엇을 확인했는지 정할 수 없음)
+  b.style.display = '';
+  const done = !!checkNow() || stuAttNow();
+  b.classList.remove('ask');
+  b.classList.toggle('done', done);
+  b.textContent = done ? '출결 ✓' : '출결 확인';
+  b.setAttribute('aria-label', done ? '출결 확인됨' : '출결 확인 (결석 없음 저장)');
+}
+let attAskTimer;
+function tapAttend() {
+  const b = $('attChip'), chk = checkNow();
+  if (!chk && stuAttNow()) {     // 학생 결과를 이미 적었으면 그 자체가 확인 → 따로 저장하지 않음
+    return toast(`${esc(S.cls)} ${S.period}교시 — 학생 결과 기록이 있어 출결 확인된 상태예요`, [], 3000);
+  }
+  if (chk) {                     // 취소: ✕처럼 두 번 눌러야 지움 (실수 방지)
+    if (b.classList.contains('ask')) { clearTimeout(attAskTimer); return removeRec(chk.k); }
+    b.classList.add('ask'); b.textContent = '취소?';
+    attAskTimer = setTimeout(renderAttend, 3000);
+    return;
+  }
+  const L = lessonNow();
+  const rec = { k: ++KEY, uid: newUid(), row: null, date: localYMD(), period: S.period, cls: S.cls, id: '',
+                name: '', type: '결과', content: '결석 없음', nice: true, title: L ? L.title : '' };
+  S.all.push(rec);
+  rerender();
+  const tag = 'sv' + rec.k;
+  toast(`${esc(S.cls)} ${S.period}교시 <b>출결 확인 · 결석 없음</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`,
+    [['취소', () => removeRec(rec.k)]], 5000);
+  send(rec).then(() => { const el = $(tag); if (el) el.textContent = '✓ 저장됨'; },
+    e => toast(`출결 확인 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+      [['지금 다시', retryPending]], 8000));
+}
+// 학생 결과를 적으면 같은 교시의 '결석 없음' 줄은 틀린 말이 되므로 조용히 지움
+function dropCheckFor(rec) {
+  if (!ATTEND.includes(rec.type)) return;
+  const chk = S.all.find(r => isCheck(r) && r.date === rec.date && r.cls === rec.cls && r.period === rec.period);
+  if (chk) removeRec(chk.k, true);
+}
+
+// 오늘 이 학생의 기록
+const todayOf = id => S.all.filter(r => r.date === S.data.today && r.id === id);
+
+function renderGrid() {
+  const list = studentsOf(S.cls);
+  if (!list.length) {
+    $('viewRec').innerHTML = `<div class="empty">${S.cls ? esc(S.cls) + ' 반 학생 명단이 시트에 없습니다' : "시트 '수업반'·'학생' 탭에 명단을 넣어 주세요"}</div>`;
+    return;
+  }
+  $('viewRec').innerHTML = '<div class="grid">' + list.map(s => {
+    const rs = todayOf(s.id);
+    // 사진 위 표시(결과 띠·발·칭·메 점)는 지금 교시 기록만. 교시를 고르지 않았으면 오늘 것 전부.
+    // (같은 반 수업이 하루 두 번일 때 앞 시간 표시가 뒤 시간에 남지 않게)
+    const now = rs.filter(r => !S.period || r.period === S.period);
+    const att = now.find(r => ATTEND.includes(r.type));
+    const n = t => now.filter(r => r.type === t).length;
+    const dots = ['발표','칭찬','메모'].filter(t => n(t))
+      .map(t => `<span class="dot" style="background:${color(t)}">${t[0]}${n(t) > 1 ? n(t) : ''}</span>`).join('');
+    const wait = rs.some(r => !r.row && r.failed);
+    return `<button class="st ${att ? 'out' : ''}" onclick="openStudent('${s.id}')" aria-label="${esc(s.name)} ${shortNo(s.id)}번">
+      <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
+      ${att ? `<div class="flag" style="background:${color(att.type)}">${att.type}</div>` : ''}
+      ${dots ? `<div class="dots">${dots}</div>` : ''}
+      ${wait ? '<div class="wait">저장 대기</div>' : ''}
+      <div class="nm"><small>${shortNo(s.id)}</small>${esc(s.name)}</div>
+    </button>`;
+  }).join('') + '</div>';
+}
+
+// 학생을 누르면 → 아래 패널이 열림 (터치 1). 누적은 휴대폰이 가진 기록으로 바로 계산.
+function openStudent(id) {
+  const s = S.data.students.find(x => x.id === id);
+  if (!s) return;
+  const rs = todayOf(id);
+  const mine = S.all.filter(r => r.id === id);
+  const counts = TYPES.map(t => [t, mine.filter(r => r.type === t).length]).filter(x => x[1]);
+  const notes = mine.filter(r => r.content && r.type !== '결과')
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(-5).reverse();
+  $('sheet').innerHTML = `
+    <div class="who">
+      <div class="ph" data-ph="${id}" ${phStyle(id)}></div>
+      <div class="side">
+        <div class="nmL"><small>${id}</small>${esc(s.name)}</div>
+        <div class="mini" style="margin:3px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))}${S.period ? ' · ' + S.period + '교시' : ''}</div>
+        ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
+        <div class="types">
+          ${['결과','메모','발표','칭찬'].map(t => `<button style="background:${color(t)}" onclick="pickType('${id}','${t}')">${t}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="sbody">
+    ${rs.length ? `<div class="mini">오늘 기록 (누르면 내용 쓰기 · ✕ 두 번 누르면 지움)</div><div class="tl">${rs.map(r =>
+      `<span class="tag"><button class="tb" style="background:${color(r.type)}" onclick="editTag(${r.k})">${r.period ? r.period + '교시 ' : ''}${r.type}${r.content ? ' · ' + esc(r.content) : ''}${!r.row && r.failed ? ' (저장 대기)' : ''}</button><button class="x" style="background:${color(r.type)}" onclick="askRemove(this,${r.k})" aria-label="이 기록 지우기">✕</button></span>`).join('')}</div>` : ''}
+    <div class="mini">이번 학기 누적</div>
+    <div class="cnt">${counts.length ? counts.map(([t, n]) => `<span style="color:${color(t)}">${t} <b>${n}</b></span>`).join('') : '<span>아직 기록 없음</span>'}
+      ${notes.length ? '<div style="width:100%;margin-top:4px">' + notes.map(n =>
+        `<div>${n.date.slice(5)} <b style="color:${color(n.type)}">${n.type}</b> ${esc(n.content)}</div>`).join('') + '</div>' : ''}</div>
+    </div>`;
+  openSheet('stu');
+}
+// 오늘 기록 칩을 누르면 내용 쓰기·고치기
+function editTag(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(`${r.name} ${r.type} 내용`, r.content, t => editContent(k, t));
+}
+// ✕를 실수로 눌러 지워지지 않도록: 첫 번째 누름 → '지우기?'로 바뀜, 3초 안에 한 번 더 누르면 지움
+function askRemove(btn, k) {
+  if (btn.classList.contains('ask')) return removeRec(k);
+  btn.classList.add('ask'); btn.textContent = '지우기?';
+  setTimeout(() => { btn.classList.remove('ask'); btn.textContent = '✕'; }, 3000);
+}
+
+// 유형 버튼 (터치 2) → 바로 저장. 메모만 내용 입력 창을 먼저 띄움.
+function pickType(id, type) {
+  if (type === '메모') return askContent('메모 내용', '', text => text && saveRec(id, type, text));
+  closeSheet();
+  saveRec(id, type, '');
+}
+
+function saveRec(id, type, content) {
+  const s = S.data.students.find(x => x.id === id);
+  // ① 화면에 먼저 표시 → ② 서버 저장은 뒤에서 진행 → ③ 실패하면 휴대폰에 보관했다가 다시 보냄
+  const L = lessonNow(), title = (L && L.cls === s.cls) ? L.title : '';
+  const rec = { k: ++KEY, uid: newUid(), row: null, date: localYMD(), period: S.period, cls: s.cls, id,
+                name: s.name, type, content, nice: false, title };
+  S.all.push(rec);
+  rerender();
+  const btns = [['취소', () => removeRec(rec.k)]];
+  if (type !== '메모') btns.unshift(['내용 쓰기', () =>
+    askContent(`${s.name} ${type} 내용`, rec.content, t => editContent(rec.k, t))]);
+  const tag = 'sv' + rec.k;
+  toast(`${esc(s.name)} <b>${type}</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`, btns, 5000);
+  dropCheckFor(rec);
+  send(rec).then(() => {
+    const el = $(tag); if (el) el.textContent = '✓ 저장됨';
+  }, e => {
+    rerender();
+    toast(`${esc(s.name)} ${type} 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
+      [['지금 다시', retryPending]], 8000);
+  });
+}
+
+// 저장이 끝나 줄 번호가 생길 때까지 기다림. 저장에 실패한 기록이면 null.
+async function ready(rec) {
+  if (!rec.row && rec.sending && rec.job) { try { await rec.job; } catch (e) {} }
+  return rec.row;
+}
+// 기록을 휴대폰 목록에서 빼기. 지우는 사이 '새로 받기'가 같은 기록을 새 물건으로 바꿔 끼웠을 수 있어서
+// 물건 자체가 아니라 휴대폰 번호(k)와 줄 번호로 찾아서 뺌 → 지운 기록이 화면에 남는 일 방지
+function drop(rec) {
+  S.all = S.all.filter(r => r !== rec && r.k !== rec.k && !(rec.row && r.row === rec.row));
+  persistPending(); renderPend(); rerender();
+}
+
+// quiet: 알림 없이 지움 (학생 결과를 적어 출결 확인 줄을 자동으로 지울 때)
+async function removeRec(k, quiet) {
+  const rec = byKey(k); if (!rec || rec.busy) return;   // 두 번 눌러도 한 번만
+  rec.busy = true;
+  if (!quiet) closeSheet();
+  const msg = isCheck(rec) ? '출결 확인을 취소했습니다' : '지웠습니다';
+  try {
+    await ready(rec);
+    if (!rec.row) { drop(rec); if (!quiet) toast(msg, [], 2000); return; }   // 서버에 아직 없는 기록은 휴대폰에서만 지움
+    await run('deleteRecord', rec.row, rec.id, rec.type);
+    S.gone.set(rec.row, Date.now());
+    drop(rec);
+    if (!quiet) toast(msg, [], 2000);
+  } catch (e) { if (!quiet) toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); else rerender(); }
+  finally { rec.busy = false; }
+}
+
+async function editContent(k, text) {
+  const rec = byKey(k); if (!rec) return;
+  const old = rec.content;
+  rec.content = text; rec.editedAt = Date.now(); rerender();          // 화면 먼저
+  try {
+    await ready(rec);
+    if (!rec.row) { persistPending(); toast('내용을 휴대폰에 보관했습니다. 저장될 때 같이 보냅니다.', [], 3000); return; }
+    await run('updateContent', rec.row, rec.id, rec.type, text);
+    saveCache();
+    toast('내용 저장됨', [], 2000);
+  } catch (e) {
+    const cur = byKey(k) || rec;    // 그 사이 새로 받은 기록으로 바뀌었으면 그쪽을 되돌림
+    cur.content = old; rerender(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+  }
+}
+
+function rerender() {
+  if (!S.data) return;
+  S.view === 'day' ? renderDay() : S.view === 'stu' ? renderStu() : renderGrid();
+  renderPend(); renderAttend();
+}
+
+// ───────── 4. 반·교시 바꾸기 ─────────
+function openPicker() {
+  const d = S.data; if (!d) return;
+  const todays = d.todays;
+  const src = d.mode === 'schedule' ? '노션 수업 일정' : '기본 시간표';
+  $('sheet').innerHTML = `<div class="pick">
+    <h4>오늘 내 수업 <small>(${src})</small></h4>
+    ${todays.length ? todays.map(t =>
+      `<button class="${t.cls === S.cls && t.period === S.period ? 'on' : ''}" onclick="setClass('${esc(t.cls)}','${t.period}')">
+        ${t.period}교시${t.start ? ' (' + esc(t.start) + ')' : ''} · ${esc(t.cls)} ${esc(subjectOf(t.cls))}${t.title ? ' · ' + esc(t.title) : ''}</button>`).join('')
+      : '<div class="mini" style="padding:6px">오늘은 수업이 없어요</div>'}
+    <h4>다른 반</h4>
+    ${d.classes.map(c => `<button class="${c.id === S.cls ? 'on' : ''}" onclick="setClass('${esc(c.id)}', null)">${esc(c.id)} ${esc(c.subject)}</button>`).join('')}
+    <h4>교시</h4>
+    <div class="periods">${['1','2','3','4','5','6','7',''].map(p =>
+      `<button class="${p === S.period ? 'on' : ''}" onclick="setPeriod('${p}')">${p ? p + '교시' : '없음'}</button>`).join('')}</div>
+    <h4>사진</h4>
+    <button onclick="clearPhotos()">휴대폰에 저장된 사진 지우고 다시 받기 <small style="color:var(--sub)">(사진을 바꿨을 때)</small></button>
+    ${verLine()}
+  </div>`;
+  openSheet();
+}
+// 버전 표시(15차): 화면(Index.html)과 서버(Code.gs) 버전. 다르면 배포가 덜 된 것
+// (서버 버전을 아직 못 받았으면 = 지난번 저장본만 보는 중이면 '확인 중')
+function verLine() {
+  const sv = S.fromCache ? '' : (S.data.version || '14차 이하');
+  const old = sv && sv !== UI_VERSION;
+  return `<div class="ver ${old ? 'old' : ''}">화면 ${UI_VERSION} · 서버 ${sv ? esc(sv) : '확인 중'}${old ? ' — 새 버전 배포가 덜 됨' : ''} · <button class="lg-out" onclick="logout()">로그아웃</button></div>`;
+}
+function setClass(cls, period) {
+  S.cls = cls; S.manualAt = Date.now();
+  if (period !== null) S.period = period;
+  else {  // 오늘 그 반 수업이 있으면 그 교시로 맞춤
+    const t = S.data.todays.find(t => t.cls === cls);
+    S.period = t ? t.period : '';
+  }
+  closeSheet(); renderHeader(); rerender();
+  loadPhotos(studentsOf(cls).map(s => s.id));
+}
+function setPeriod(p) { S.period = p; S.manualAt = Date.now(); closeSheet(); renderHeader(); rerender(); }   // renderHeader가 출결 버튼도 다시 그림
+
+// ───────── 5. 날짜별 화면 (나이스 입력용) ─────────
+function showView(v) {
+  if (!S.data) return;
+  S.view = v;
+  // 탭 3개(수업 기록·날짜별·학생별): 고른 탭의 위 줄과 화면만 보이게
+  [['rec', 'Rec'], ['day', 'Day'], ['stu', 'Stu']].forEach(([k, n]) => {
+    $('tab' + n).classList.toggle('on', v === k);
+    $('bar' + n).style.display = v === k ? '' : 'none';
+    $('view' + n).style.display = v === k ? '' : 'none';
+  });
+  if (v === 'stu') {
+    $('lessonLine').style.display = 'none';
+    renderStu();
+    if (Date.now() - S.loadedAt > 60000) refreshRecords();
+  } else if (v === 'day') {
+    $('lessonLine').style.display = 'none';      // 수업 제목 줄은 수업 기록 화면에서만
+    loadDay(S.dayDate || S.data.today);
+    // PC에서 시트를 직접 고쳤을 수도 있으니 뒤에서 최신 기록을 한 번 받아 맞춤(1분 이상 지났을 때만)
+    if (Date.now() - S.loadedAt > 60000) refreshRecords();
+  } else { renderHeader(); renderGrid(); }
+}
+async function refreshRecords() {
+  const t0 = Date.now();
+  try {
+    const recs = await run('getAllRecords');
+    mergeRecords(recs, t0);
+    S.loadedAt = Date.now();
+    saveCache();
+    rerender();
+  } catch (e) { /* 실패해도 가진 기록으로 계속 사용 */ }
+}
+function loadDay(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) date = S.data.today;   // 날짜 칸을 지웠을 때
+  S.dayDate = date;
+  $('dayInput').value = date;
+  renderDay();
+}
+function moveDay(n) {
+  const d = new Date(S.dayDate + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  loadDay(ymdOf(d));
+}
+function setFilter(f) {
+  S.dayFilter = f;
+  $('fAll').classList.toggle('on', f === 'all'); $('fAtt').classList.toggle('on', f === 'att');
+  renderDay();
+}
+// 어떤 날짜의 수업 목록: 그 주(월~일)에 '수업 일정' 줄이 있으면 일정만, 없으면 기본 시간표(요일)로.
+// 서버가 '지금 수업'을 고르는 규칙과 똑같습니다.
+function lessonsOn(date) {
+  const d = new Date(date + 'T12:00:00');
+  const wd = (d.getDay() + 6) % 7;                         // 0=월 … 6=일
+  const ymd = n => { const x = new Date(d); x.setDate(d.getDate() + n); return ymdOf(x); };
+  const mon = ymd(-wd), sun = ymd(6 - wd);
+  const sched = S.data.schedule || [];
+  const byP = (a, b) => (Number(a.period) || 99) - (Number(b.period) || 99);
+  if (sched.some(s => s.date >= mon && s.date <= sun)) {
+    return { src: '노션 수업 일정', list: sched.filter(s => s.date === date)
+      .map(s => ({ period: s.period, cls: s.cls, title: s.title })).sort(byP) };
+  }
+  const dayName = '월화수목금토일'[wd];
+  return { src: '기본 시간표', list: (S.data.timetable || []).filter(t => t.day === dayName)
+    .map(t => ({ period: t.period, cls: t.cls, title: '' })).sort(byP) };
+}
+
+function renderDay() {
+  const date = S.dayDate || S.data.today;
+  // 지난 날짜인데 나이스 체크 안 된 '결과' 세기
+  const pendingDates = {};
+  S.all.forEach(r => {
+    if (r.date < S.data.today && ATTEND.includes(r.type) && !r.nice && !isCheck(r)) pendingDates[r.date] = (pendingDates[r.date] || 0) + 1;
+  });
+  const pending = Object.values(pendingDates).reduce((a, b) => a + b, 0);
+  let html = '';
+  const L = lessonsOn(date);
+  const dd = new Date(date + 'T12:00:00');
+  const label = `${dd.getMonth() + 1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]})`;
+  html += `<div class="lessons"><h5>${label} 수업 <span class="src">· ${L.src}</span></h5>` +
+    (L.list.length ? L.list.map(l =>
+      `<div><b>${esc(l.period)}교시</b> ${esc(shortSub(subjectOf(l.cls)))} ${esc(l.cls)}${l.title ? ' · ' + esc(l.title) : ''}</div>`).join('')
+      : '<div style="color:var(--sub)">수업 없음</div>') + schedCheckLine() + '</div>';
+  if (pending) {
+    html += `<div class="warn">지난 날짜 나이스 미입력 결과 <b>${pending}건</b><br>` +
+      Object.keys(pendingDates).sort().map(d =>
+        `<button onclick="loadDay('${d}')">${d.slice(5)} (${pendingDates[d]})</button>`).join('') + '</div>';
+  }
+  // 16차: 늦은 교시가 위(3교시 → 1교시), '교시 없음'은 맨 아래. 같은 교시 안에서는 반 → 학번 순
+  const rows = S.all.filter(r => r.date === date && (S.dayFilter === 'all' || ATTEND.includes(r.type)))
+    .sort((a, b) => (Number(b.period) || 0) - (Number(a.period) || 0) ||
+      String(a.cls).localeCompare(String(b.cls), 'ko', { numeric: true }) || String(a.id).localeCompare(String(b.id)));
+  if (!rows.length) { $('viewDay').innerHTML = html + '<div class="empty">이 날짜의 기록이 없습니다</div>'; return; }
+  // 17차: 같은 교시·반 묶음마다 '나이스 모두' 버튼. 묶음의 학생 결과 기록을 한 번에 체크/해제
+  const gkey = r => `${r.period}|${r.cls}`;
+  S.dayGroups = {};
+  rows.forEach(r => { if (ATTEND.includes(r.type) && !isCheck(r)) (S.dayGroups[gkey(r)] = S.dayGroups[gkey(r)] || []).push(r.k); });
+  let last = '';
+  rows.forEach(r => {
+    const g = `${r.period ? r.period + '교시' : '교시 없음'} · ${r.cls} ${subjectOf(r.cls)}${r.title ? ' · ' + r.title : ''}`;
+    if (g !== last) {
+      const ks = S.dayGroups[gkey(r)] || [];
+      if (ks.length) {
+        const all = ks.every(k => (byKey(k) || {}).nice);
+        html += `<div class="grp has"><span>${esc(g)}</span><button class="nall ${all ? 'done' : ''}" data-g="${esc(gkey(r))}"
+          onclick="niceAll(this)">${all ? '나이스 ✓' : `나이스 모두(${ks.filter(k => !(byKey(k) || {}).nice).length})`}</button></div>`;
+      } else html += `<div class="grp">${esc(g)}</div>`;
+      last = g;
+    }
+    if (isCheck(r)) {           // 출결 확인 줄: 사진·나이스 칸 없이 한 줄
+      html += `<div class="rec chk">
+        <div class="tx" onclick="editDayRow(${r.k})"><b>출결 확인</b>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+          <div>${esc(r.content || '결석 없음')}</div></div>
+        <button class="tt" style="background:${color(r.type)}" onclick="editDayRow(${r.k})">${esc(r.type)}</button>
+        <span style="width:44px"></span>
+      </div>`;
+      return;
+    }
+    const att = ATTEND.includes(r.type);
+    html += `<div class="rec">
+      <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
+      <div class="tx" onclick="editDayRow(${r.k})"><b>${shortNo(r.id)} ${esc(r.name)}</b>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+        <div>${r.content ? esc(r.content) : '<i>내용 쓰기 ✎</i>'}</div></div>
+      <button class="tt" style="background:${color(r.type)}" onclick="editDayRow(${r.k})">${esc(r.type)}</button>
+      ${att ? `<label class="nice"><input type="checkbox" ${r.nice ? 'checked' : ''} ${r.row ? '' : 'disabled'} onchange="toggleNice(${r.k},this.checked)">나이스</label>` : '<span style="width:44px"></span>'}
+    </div>`;
+  });
+  $('viewDay').innerHTML = html;
+  loadPhotos([...new Set(rows.filter(r => r.id).map(r => r.id))]);
+}
+// 일정 확인 시각(15차): 아침 예약 작업이 노션 → '수업 일정' 탭을 마지막으로 확인한 때.
+// 평일 9시가 지났는데 오늘 확인이 없으면 갈색으로 알림 → '수업 없음'이 진짜인지 의심해 볼 수 있게
+function schedCheckLine() {
+  const c = S.data.schedChecked || '';
+  const now = new Date(), today = localYMD();
+  const weekday = now.getDay() >= 1 && now.getDay() <= 5;
+  const late = now.getHours() >= 9;
+  if (!c) return '';   // 예약 작업이 아직 한 번도 시각을 안 적었으면(처음) 표시하지 않음
+  const d = c.slice(0, 10), t = c.slice(11, 16);
+  if (d === today) return `<div class="chk">일정 확인: 오늘 ${esc(t)}</div>`;
+  const dd = new Date(d + 'T12:00:00');
+  const when = `${dd.getMonth() + 1}/${dd.getDate()}(${'일월화수목금토'[dd.getDay()]}) ${esc(t)}`;
+  const stale = weekday && late;
+  return `<div class="chk ${stale ? 'old' : ''}">${stale ? '오늘 일정 확인 안 됨 · 마지막 ' : '일정 확인: '}${when}</div>`;
+}
+function editDayRow(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(isCheck(r) ? `${r.cls} ${r.period}교시 출결 확인` : `${r.name} ${r.type} 내용`, r.content, t => editContent(k, t), () => removeRec(k));
+}
+async function toggleNice(k, done) {
+  const r = byKey(k); if (!r) return;
+  r.nice = done; r.editedAt = Date.now(); renderDay();     // 화면 먼저 (미입력 건수도 바로 바뀜)
+  try {
+    if (!(await ready(r))) throw new Error('아직 저장되지 않은 기록입니다');
+    await run('setNice', r.row, r.id, r.type, done);
+    saveCache();
+  } catch (e) { (byKey(k) || r).nice = !done; renderDay(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
+}
+
+// 17차: 묶음 나이스 한 번에. 아직 안 된 게 하나라도 있으면 → 모두 체크.
+// 이미 모두 체크면 → 한 번 더 눌러야('해제?') 모두 해제 (실수로 지우지 않게)
+let niceAskTimer;
+async function niceAll(btn) {
+  const key = btn.dataset.g;
+  const recs = (S.dayGroups[key] || []).map(byKey).filter(Boolean);
+  if (!recs.length) return;
+  const done = !recs.every(r => r.nice);
+  if (!done && !btn.classList.contains('ask')) {
+    btn.classList.add('ask'); btn.textContent = '모두 해제?';
+    clearTimeout(niceAskTimer); niceAskTimer = setTimeout(renderDay, 3000);
+    return;
+  }
+  clearTimeout(niceAskTimer);
+  const change = recs.filter(r => r.nice !== done);
+  const before = change.map(r => r.nice);
+  change.forEach(r => { r.nice = done; r.editedAt = Date.now(); });
+  renderDay();                                         // 화면 먼저
+  try {
+    for (const r of change) if (!(await ready(r))) throw new Error('아직 저장되지 않은 기록이 있습니다');
+    await run('setNiceMany', change.map(r => [r.row, r.id, r.type]), done);   // 서버는 한 번만 부름
+    saveCache();
+  } catch (e) {
+    change.forEach((r, i) => { (byKey(r.k) || r).nice = before[i]; });
+    renderDay(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000);
+  }
+}
+
+// ───────── 5-2. 학생별 화면 (15차) ─────────
+// 지금 고른 반 학생들의 이번 학기 발표·칭찬·메모 횟수. 발표 0회 학생을 한눈에 찾는 용도.
+// 기록은 휴대폰이 이미 다 들고 있으므로 서버에 묻지 않고 바로 계산합니다(사진도 휴대폰 저장본 사용).
+const STU_TYPES = ['발표', '칭찬', '메모'];
+const recsOf = id => S.all.filter(r => r.id === id && STU_TYPES.includes(r.type));
+function setStuSort(f) {
+  S.stuSort = f;
+  $('sFew').classList.toggle('on', f === 'few'); $('sNo').classList.toggle('on', f === 'no');
+  renderStu();
+}
+function renderStu() {
+  $('stuClassChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';   // 16차: 기록 화면과 같은 모양
+  const list = studentsOf(S.cls).map((s, i) => {
+    const rs = recsOf(s.id);
+    const n = t => rs.filter(r => r.type === t).length;
+    return { s, i, 발표: n('발표'), 칭찬: n('칭찬'), 메모: n('메모') };
+  });
+  if (!list.length) { $('viewStu').innerHTML = '<div class="empty">이 반 학생 명단이 없습니다</div>'; return; }
+  if (S.stuSort === 'few') list.sort((a, b) => a.발표 - b.발표 || a.i - b.i);   // 발표 적은 순, 같으면 번호순
+  const zero = list.filter(x => !x.발표).length;
+  $('viewStu').innerHTML =
+    `<div class="stuSum">이번 학기 · 발표 안 한 학생 <b>${zero}명</b> / ${list.length}명</div><div class="list">` +
+    list.map(x => `<button class="srow ${x.발표 ? '' : 'zero'}" onclick="openStuDetail('${x.s.id}')">
+      <div class="ph" data-ph="${x.s.id}" ${phStyle(x.s.id)}></div>
+      <div class="nm2"><small>${shortNo(x.s.id)}</small>${esc(x.s.name)}</div>
+      <div class="cs">발표<b class="${x.발표 ? '' : 'z'}">${x.발표}</b> · 칭찬<b>${x.칭찬}</b> · 메모<b>${x.메모}</b></div>
+    </button>`).join('') + '</div>';
+  loadPhotos(list.map(x => x.s.id));
+}
+// 학생 줄을 누르면: 그 학생의 발표·칭찬·메모 전체(최신 날짜가 위). 내용을 누르면 고치기·지우기
+function openStuDetail(id) {
+  const s = S.data.students.find(x => x.id === id); if (!s) return;
+  const rs = recsOf(id).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : (Number(b.period) || 0) - (Number(a.period) || 0));
+  const md = d => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth() + 1}/${x.getDate()}`; };
+  const sec = t => {
+    const list = rs.filter(r => r.type === t);
+    return `<div class="dsec" style="color:${color(t)}">${t} ${list.length}${t === '메모' ? '개' : '회'}</div>` +
+      (list.length ? list.map(r => `<button class="drow" onclick="editDetail(${r.k})"><small>${md(r.date)}${r.period ? ' ' + r.period + '교시' : ''}</small>${r.content ? esc(r.content) : '<i>내용 없음 ✎</i>'}${!r.row && r.failed ? ' <small>(저장 대기)</small>' : ''}</button>`).join('')
+        : '<div class="mini" style="margin:2px 4px">아직 없음</div>');
+  };
+  $('sheet').innerHTML = `
+    <div class="dhead"><div class="ph" data-ph="${id}" ${phStyle(id)}></div>
+      <div><div class="nmL" style="font-size:19px;font-weight:800"><small style="font-size:14px;color:var(--sub);margin-right:6px">${id}</small>${esc(s.name)}</div>
+      <div class="mini" style="margin:2px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))} · 이번 학기 전체 · 내용을 누르면 고치기</div></div></div>
+    ${STU_TYPES.map(sec).join('')}`;
+  openSheet();
+}
+function editDetail(k) {
+  const r = byKey(k); if (!r) return;
+  askContent(`${r.name} ${r.type} 내용 (${r.date.slice(5).replace('-', '/')})`, r.content, t => editContent(k, t), () => removeRec(k));
+}
+
+// ───────── 6. 공용 부품: 패널, 알림, 입력 창 ─────────
+// 휴대폰 '뒤로 가기'를 누르면 사이트를 떠나지 않고 패널만 닫히게:
+// 패널을 열 때 방문 기록을 한 칸 넣고(history.pushState), 뒤로 가기가 그 칸을 빼면 패널을 닫음.
+// 버튼으로 닫을 때는 넣어 둔 칸을 직접 빼서, 다음 뒤로 가기가 헛돌지 않게 함.
+let sheetHist = false;
+function openSheet(kind) {
+  $('sheet').classList.toggle('stu', kind === 'stu');            // 학생 패널: 위 고정·아래만 스크롤
+  if (kind !== 'stu') $('sheet').scrollTop = 0;
+  document.body.classList.add('locked');                         // 패널이 열린 동안 뒤 화면은 움직이지 않게
+  $('dim').style.display = 'block'; requestAnimationFrame(() => $('sheet').classList.add('open'));
+  if (!sheetHist) { try { history.pushState({ sheet: 1 }, ''); sheetHist = true; } catch (e) {} }
+}
+function hideSheet() { $('sheet').classList.remove('open'); $('dim').style.display = 'none'; document.body.classList.remove('locked'); }
+function closeSheet() {
+  hideSheet();
+  if (sheetHist) { sheetHist = false; try { history.back(); } catch (e) {} }
+}
+window.addEventListener('popstate', () => { if (sheetHist) { sheetHist = false; hideSheet(); } });
+
+let toastTimer, toastActs = [];
+function toast(msg, btns, ms) {
+  clearTimeout(toastTimer);
+  toastActs = btns;
+  $('toastMsg').innerHTML = msg;
+  $('toastBtns').innerHTML = btns.map((b, i) => `<button onclick="toastAct(${i})">${b[0]}</button>`).join('');
+  // 위 고정 줄 아래로 '사진 두 줄' 내려간 자리(처음 화면의 4·5·6번 사진 아래)에 띄움
+  // 18차: 방이 둘이라 '지금 보이는' 위 줄·사진 칸을 찾음
+  const vis = sel => [...document.querySelectorAll(sel)].find(e => e.offsetHeight);
+  const topEl = vis('.top');
+  const topBar = topEl ? topEl.getBoundingClientRect().bottom : 0;
+  const card = vis('.st');
+  const rowH = card && card.offsetHeight ? card.offsetHeight + 3      // 사진 한 줄 높이(간격 3px 포함)
+             : Math.min(innerWidth, 600) / 3 * 4 / 3 + 30;            // 날짜별 화면 등 사진이 안 보일 때의 짐작값
+  // 22차-2: 18차에 생긴 [수업][우리반] 줄 높이만큼 다시 올려, 13차 때 화면 위치로 되돌림
+  const rm = vis('.rooms');
+  const roomH = rm ? rm.offsetHeight : 0;
+  const top = Math.min(Math.round(topBar - roomH + 2 * rowH + 6), innerHeight - 90);
+  $('toast').style.top = Math.max(8, top) + 'px';
+  $('toast').classList.add('show');
+  if (ms) toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
+}
+function toastAct(i) { $('toast').classList.remove('show'); const a = toastActs[i]; if (a) a[1](); }
+
+function askContent(title, value, onSave, onDelete) {
+  $('sheet').innerHTML = `<b>${esc(title)}</b>
+    <textarea id="txt" maxlength="1000" placeholder="내용을 적어 주세요">${esc(value)}</textarea>
+    <div class="row2">
+      ${onDelete ? '<button class="btn" id="delBtn" style="color:var(--결과진함)">기록 지우기</button>' : ''}
+      <button class="btn" onclick="closeSheet()">닫기</button>
+      <button class="btn pri" id="okBtn">저장</button>
+    </div>`;
+  openSheet();
+  setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
+  $('okBtn').onclick = () => { const t = $('txt').value.trim(); closeSheet(); onSave(t); };
+  if (onDelete) $('delBtn').onclick = () => {   // 지우기도 한 번 더 확인
+    const b = $('delBtn');
+    if (b.dataset.ask) { closeSheet(); onDelete(); }
+    else { b.dataset.ask = '1'; b.textContent = '정말 지울까요?'; }
+  };
+}
+
+// ───────── 7. 방 전환 (18차): [수업] [우리반] ─────────
+// 24차: 앱을 열면 휴대폰 시각을 보고 첫 화면(방)을 자동으로 고릅니다.
+//   평일 08:25 전 → 우리반 (조례 준비) / 평일 08:25~16:30 전 → 수업 (24차-2: 오늘 수업이 없으면 우리반) / 평일 16:30부터 → 우리반 (종례 뒤 정리) / 토·일 → 우리반
+//   (18~23차는 '마지막에 쓴 방'으로 열었음. room-v1 저장은 남겨 두지만 첫 화면을 고르는 데는 더 쓰지 않습니다.)
+const RKEY = 'room-v1';
+function autoRoom(d) {
+  d = d || new Date();
+  const wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();   // wd: 0=일 … 6=토, m: 자정부터 몇 분
+  if (wd === 0 || wd === 6) return { band: '주말', room: 'hr' };
+  if (m < 8 * 60 + 25) return { band: '아침', room: 'hr' };
+  if (m < 16 * 60 + 30) return { band: '낮', room: 'class' };
+  return { band: '저녁', room: 'hr' };
+}
+// 시간대 이름표 = '날짜 시간대' (예: 2026-12-21 낮). 마지막으로 자동 선택한 시간대를 기억해 둡니다.
+const autoKey = a => localYMD() + ' ' + a.band;
+let AUTO_KEY = '';
+let ROOM_PICKED = '';   // 24차: [수업][우리반]을 직접 누른 시간대 이름표. 같은 시간대 동안은 자동으로 바꾸지 않음
+// 24차-2: 평일 낮이라도 오늘 수업이 없으면(수업 일정에 오늘 줄이 없음) 우리반.
+//   수업 자료(S.data)는 앱을 연 뒤에 도착하므로, 처음엔 시각만 보고 고르고 자료가 오면 다시 확인합니다.
+function wantRoom() {
+  const a = autoRoom();
+  if (a.room === 'class' && S.data && S.data.todays && !S.data.todays.length) return 'hr';
+  return a.room;
+}
+const roomBusy = () => $('sheet').classList.contains('open') ||
+  (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+// 수업 자료가 도착할 때마다 부름: 직접 고른 적 없고, 우리반 화면이 준비됐고, 바쁘지 않으면 맞는 방으로
+function checkNoLesson() {
+  if (ROOM_PICKED === AUTO_KEY || window.WANT_HR || roomBusy()) return;
+  const r = wantRoom();
+  if (r === ROOM || (r === 'hr' && !window.HR)) return;
+  setRoom(r);
+  if (r === 'hr') toast('오늘 수업이 없어 우리반 화면으로 열었어요', [], 2000);
+}
+document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.rooms button')) ROOM_PICKED = AUTO_KEY;
+}, true);
+let ROOM = autoRoom().room;
+AUTO_KEY = autoKey(autoRoom());
+function setRoom(r) {
+  if (r === 'hr' && !window.HR) {
+    r = 'class';
+    const why = window.HR_ERR || (window.JS_ERRS || []).slice(-2).join(' / ') || '이유 모름: Homeroom이 화면에 붙지 않음';
+    toast('우리반 화면을 불러오지 못했어요<br><small>' + esc(why) + '</small>', [], 10000);
+  }
+  if (r !== 'hr' && window.HR && window.HR.leave) window.HR.leave();   // 20차: 우리반을 떠나면 연락처·상담 바로 잠금
+  ROOM = r;
+  document.documentElement.dataset.room = r;   // 23차: 방마다 버튼·글씨 색(--accent·--방색)을 바꿈
+  try { localStorage.setItem(RKEY, r); } catch (e) {}
+  if ($('sheet').classList.contains('open')) closeSheet();
+  $('roomClass').style.display = r === 'class' ? '' : 'none';
+  if ($('roomHr')) $('roomHr').style.display = r === 'hr' ? '' : 'none';
+  document.querySelectorAll('.rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === r));
+  window.scrollTo(0, 0);
+  if (r === 'hr') window.HR.show();
+  else if (S.data) { renderHeader(); rerender(); }
+}
+// 우리반 화면(Homeroom)이 이 코드보다 뒤에 붙어 있으면 아직 준비 전 → 우선 수업 방을 보여 주고,
+// Homeroom 코드가 끝에서 setRoom('hr')로 우리반 방을 열어 줌(WANT_HR 표시)
+if (ROOM === 'hr' && !window.HR) { window.WANT_HR = true; setRoom('class'); } else setRoom(ROOM);
+start();   // 우리반 방으로 열려도 수업 방 자료는 뒤에서 받아 둠 → [수업]을 누르면 바로 보임
+
+// 24차: 앱을 내려 두었다가 다시 볼 때, 그사이 시간대가 바뀌었으면(예: 08:20에 보고 09:10에 다시 봄) 그 시간대의 방으로 바꿈.
+//   같은 시간대 안에서 직접 다른 방으로 바꿔 두었으면 그대로 둡니다. 아래 패널이 열려 있거나 글을 쓰는 중이면 바꾸지 않습니다.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const k = autoKey(autoRoom());
+  if (k === AUTO_KEY) return;
+  if (roomBusy()) return;   // 다음에 다시 볼 때 확인
+  AUTO_KEY = k;
+  const r = wantRoom();     // 24차-2: 오늘 수업이 없으면 낮에도 우리반
+  if (r !== ROOM && !(r === 'hr' && !window.HR)) {
+    setRoom(r);
+    toast(r === 'class' ? '수업 시간이라 수업 화면으로 바꿨어요' : '우리반 화면으로 바꿨어요', [], 2000);
+  }
+});
+
+// 27차: 홈 화면 앱 도우미(service worker) 등록 — 화면 파일을 휴대폰에 저장해 두고 빨리 열기
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
