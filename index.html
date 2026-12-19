@@ -561,7 +561,15 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '30차';
+  const HR_UI = '31차';
+  // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
+  function birthTxt(s) {
+    const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
+    if (!m) return '';
+    const mo = +m[2], d = +m[3], t = new Date();
+    const today = (t.getMonth() + 1 === mo && t.getDate() === d);
+    return today ? `<b style="color:var(--accent)">오늘 생일 🎂</b>` : `생일 ${mo}월 ${d}일`;
+  }
   const KINDS = ['결석', '지각', '조퇴', '결과'];
   const WHYS = ['질병', '생리', '미인정', '출석인정', '체험학습', '기타'];
   const HCKEY = 'hrCache-v2', HPKEY = 'hrPending-v1';
@@ -1119,6 +1127,7 @@ window.HR = (function () {
           <div class="nmL"><small>${id}</small>${esc(s.name)}</div>
           <div class="mini" style="margin:3px 0 0">${noOf(s)}번${s.role ? ' · ' + esc(s.role) : ''}${s.state && s.state !== '재학' ? ' · ' + esc(s.state) : ''}</div>
           ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
+          ${birthTxt(s) ? `<div class="mini" style="margin:2px 0 0">${birthTxt(s)}</div>` : ''}
           <button class="hr-save" style="margin-top:auto" onclick="HR.att('${id}')">출결 입력</button>
         </div>
       </div>
@@ -2158,7 +2167,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '30차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '31차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
