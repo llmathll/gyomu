@@ -315,7 +315,7 @@
 // 화면은 깃허브에 있고, 시트·사진은 앱스 스크립트가 가지고 있습니다.
 // run('함수이름', ...)을 부르면 fetch로 {fn, args, token}을 보내고, 답(JSON)을 돌려받습니다.
 // token(출입증)이 없거나 끝났으면 로그인 화면을 띄우고, 로그인이 끝나면 하던 일을 이어서 합니다.
-const API_URL = '__API_URL__';               // 앱스 스크립트 '데이터 입구' 배포 주소(/exec)
+const API_URL = 'https://script.google.com/macros/s/AKfycbynZftxkmGS8zOzJc9sEf8P8ouayzLkw5hMEPpmPGBUPsQIQZjM-fgxOcUG8bQKrMs-/exec';               // 앱스 스크립트 '데이터 입구' 배포 주소(/exec)
 const GOOGLE_CLIENT_ID = '728219367128-2kfm5thvu4a3q7skom08idts91kf5l89.apps.googleusercontent.com';    // Google Cloud에서 만든 클라이언트 ID (공개돼도 괜찮음)
 const AKEY = 'gyomu-auth-v1';                // 출입증을 휴대폰에 저장하는 이름
 function authToken() { try { return (JSON.parse(localStorage.getItem(AKEY) || 'null') || {}).token || ''; } catch (e) { return ''; } }
