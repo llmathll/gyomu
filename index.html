@@ -73,7 +73,7 @@
   /* 맨 위 탭 */
   .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
   .tabs{display:flex}
-  .tabs button{flex:1;padding:3px 0 7px;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}
+  .tabs button{flex:1;padding:9px 0 10px;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}   /* 29차: 사이트 때 얇게 줄였던 높이(약 33px) → 약 42px */
   .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
   #roomClass .tabs button.on{border-bottom-color:var(--발표)}
   #roomHr .tabs button.on{border-bottom-color:var(--메모)}
@@ -97,7 +97,7 @@
   /* 휴대폰은 한 줄에 3명(얼굴이 잘 보이게), 넓은 화면은 5~6명 */
   /* 사진 사이 간격은 좁게, 좌우 여백 0.
      28차: 아래 여백 80px(구글 사이트 상자가 화면보다 길던 때용) → 24px */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 0 calc(24px + env(safe-area-inset-bottom))}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px calc(24px + env(safe-area-inset-bottom))}   /* 29차: 좌우 0 → 3px (위 버튼 줄과 맞춤) */
   @media (min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
   @media (min-width:900px){.grid{grid-template-columns:repeat(6,1fr)}}
   .st{position:relative;background:var(--card);border-radius:8px;padding:2px 2px 5px;text-align:center;border:1px solid var(--line)}
@@ -154,11 +154,9 @@
   .periods button.on{background:var(--방색);color:#fff;border-color:var(--방색)}   /* 23차: 초록 → 방 색 */
 
   /* 저장 알림 */
-  /* 알림은 '처음 화면의 사진 둘째 줄(4·5·6번) 바로 아래' 높이에 띄움.
-     - 아래 끝에 두면: 구글 사이트 상자가 휴대폰 화면보다 길어 앱 바닥이 화면 밖 → 반쯤 잘렸었음
-     - 맨 위에 두면: 엄지가 닿기 어려움
-     위 고정 줄에서 사진 두 줄만큼 내려온 자리라 상자 길이와 상관없이 늘 화면 안, 엄지도 닿음 */
-  .toast{position:fixed;left:10px;right:10px;top:8px;z-index:30;background:#22262b;color:#fff;
+  /* 29차: 알림은 화면 바닥에서 16px 위 (안드로이드 앱의 보통 자리, 엄지가 가장 쉽게 닿음).
+     (13차~28차엔 구글 사이트 상자가 화면보다 길어 바닥이 잘려서, 사진 둘째 줄 아래 높이를 계산해 띄웠음) */
+  .toast{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;background:#22262b;color:#fff;
     border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
   /* 알림 글자 부분은 눌러도 아래 사진이 눌림(알림이 떠 있어도 다음 학생 바로 기록 가능). 버튼만 알림이 받음 */
   .toast.show{opacity:1}
@@ -563,7 +561,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '28차';
+  const HR_UI = '29차';
   const KINDS = ['결석', '지각', '조퇴', '결과'];
   const WHYS = ['질병', '생리', '미인정', '출석인정', '체험학습', '기타'];
   const HCKEY = 'hrCache-v2', HPKEY = 'hrPending-v1';
@@ -1055,8 +1053,8 @@ window.HR = (function () {
     finally { r.busy = false; }
   }
 
-  // (18차-3) 전화·문자·노션 앱 링크는 새 창(_blank)으로 엶: 앱스 스크립트 화면은 구글 사이트 안의 '상자 속 상자'라서
-  // 위 창(_top)을 바꾸는 방식은 브라우저가 막는 경우가 있음. 새 창 열기는 허용되어 있어 그쪽으로 앱을 부름.
+  // 29차: 전화·문자·노션 앱 링크는 보통 링크로 엶(설치한 앱에서 새 창을 쓰면 빈 브라우저 탭이 남을 수 있음).
+  //   (18차-3~28차엔 구글 사이트 '상자 속 상자'라 새 창(_blank)으로만 앱이 열렸음) 웹 노션(PC 등)만 새 탭.
   // 노션 원문 링크: 안드로이드에서는 노션 앱으로 바로 열기(intent 주소, 앱 이름 notion.id).
   // 노션 앱이 없으면 browser_fallback_url로 웹 노션이 열림. 다른 기기(PC 등)는 웹 노션을 새 탭으로.
   // 주의: 앱스 스크립트가 코드 속 '//'(슬래시 두 개) 뒤를 주석으로 보고 잘라 버리는 일이 있었음(18차-3 오류).
@@ -1070,7 +1068,7 @@ window.HR = (function () {
     if (/Android/i.test(navigator.userAgent) && isNotion) {
       const it = 'intent:' + SL + SL + u.slice(pre.length) +
         '#Intent;scheme=https;package=notion.id;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
-      return '<a href="' + esc(it) + '" target="_blank" rel="noopener"' + (cls ? ' class="' + cls + '"' : '') + '>' + (label || '노션 앱에서 원문 ↗') + '</a>';
+      return '<a href="' + esc(it) + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + (label || '노션 앱에서 원문 ↗') + '</a>';
     }
     return '<a href="' + esc(u) + '" target="_blank" rel="noopener"' + (cls ? ' class="' + cls + '"' : '') + '>' + (label || '노션 원문 ↗') + '</a>';
   }
@@ -1090,7 +1088,7 @@ window.HR = (function () {
       const d = String(num || '').replace(/[^0-9]/g, '');
       if (!d) return '';
       return `<div class="hr-tel"><div class="tx"><b>${esc(who)}</b><small>${esc(sub)} · ${esc(num)}</small></div>
-        <a href="tel:${d}" target="_blank" rel="noopener">전화</a><a class="sms" href="sms:${d}" target="_blank" rel="noopener">문자</a></div>`;
+        <a href="tel:${d}">전화</a><a class="sms" href="sms:${d}">문자</a></div>`;
     };
     const open = unlocked();
     const lockBtn = `<button class="hr-lock" onclick="HR.unlock('${id}')">🔒 잠겨 있어요 · 눌러서 잠금 번호 입력</button>`;
@@ -2161,7 +2159,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '28차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '29차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
@@ -2991,19 +2989,7 @@ function toast(msg, btns, ms) {
   toastActs = btns;
   $('toastMsg').innerHTML = msg;
   $('toastBtns').innerHTML = btns.map((b, i) => `<button onclick="toastAct(${i})">${b[0]}</button>`).join('');
-  // 위 고정 줄 아래로 '사진 두 줄' 내려간 자리(처음 화면의 4·5·6번 사진 아래)에 띄움
-  // 18차: 방이 둘이라 '지금 보이는' 위 줄·사진 칸을 찾음
-  const vis = sel => [...document.querySelectorAll(sel)].find(e => e.offsetHeight);
-  const topEl = vis('.top');
-  const topBar = topEl ? topEl.getBoundingClientRect().bottom : 0;
-  const card = vis('.st');
-  const rowH = card && card.offsetHeight ? card.offsetHeight + 3      // 사진 한 줄 높이(간격 3px 포함)
-             : Math.min(innerWidth, 600) / 3 * 4 / 3 + 30;            // 날짜별 화면 등 사진이 안 보일 때의 짐작값
-  // 22차-2: 18차에 생긴 [수업][우리반] 줄 높이만큼 다시 올려, 13차 때 화면 위치로 되돌림
-  const rm = vis('.rooms');
-  const roomH = rm ? rm.offsetHeight : 0;
-  const top = Math.min(Math.round(topBar - roomH + 2 * rowH + 6), innerHeight - 90);
-  $('toast').style.top = Math.max(8, top) + 'px';
+  // 29차: 자리는 CSS(화면 바닥 위)에서 정함 → 위치 계산 없음
   $('toast').classList.add('show');
   if (ms) toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms);
 }
