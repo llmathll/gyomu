@@ -183,7 +183,7 @@
   /* 15차 학생별 화면: 한 줄에 학생 한 명 (작은 사진 | 번호 이름 | 발표·칭찬·메모 횟수) */
   #viewStu{padding-bottom:24px}
   .stuSum{margin:8px 4px 6px;font-size:13px;color:var(--sub)}
-  .stuSum b{color:var(--결과진함);font-size:15px}
+  .stuSum b{color:var(--accent);font-size:15px}   /* 28차: 발표 0회 띠와 같은 푸른 계열로 통일 (전엔 갈색·주황) */
   .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);
     margin:0 0 5px;border-radius:10px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-left:4px solid var(--line)}
   .srow.zero{border-left-color:var(--발표)}        /* 발표 0회: 왼쪽 띠 = [수업] 버튼 바탕색 (28차, 전엔 갈색) */
@@ -192,7 +192,7 @@
   .srow .nm2 small{font-size:12px;color:var(--sub);margin-right:4px}
   .srow .cs{flex:none;font-size:13px;color:var(--sub);white-space:nowrap}
   .srow .cs b{font-size:15px;color:var(--ink);margin-left:2px}
-  .srow .cs b.z{color:var(--결과진함)}
+  .srow .cs b.z{color:var(--accent)}
   #viewStu .list{margin:0 3px}
   #barStu .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
   #barStu .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
