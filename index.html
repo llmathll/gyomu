@@ -561,7 +561,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '31차';
+  const HR_UI = '32차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -1104,7 +1104,7 @@ window.HR = (function () {
     // 30차: 연락처는 잠금 없이 (명단과 함께 받은 자료)
     //   (서버가 아직 29차 이하면 명단에 연락처가 없음 → 잠금을 풀었을 때 받은 연락처로 대신)
     const c = (s.g1t || s.g2t || s.tel) ? s : ((H.sec && H.sec.contacts[id]) || {});
-    const telHtml = (tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t) + tel(s.name, '학생', c.tel))
+    const telHtml = (tel(s.name, '학생', c.tel) + tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t))
       || '<div class="mini">시트에 연락처가 없습니다</div>';
     let csHtml = lockBtn;
     if (open) {
@@ -2167,7 +2167,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '31차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '32차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
