@@ -13,7 +13,7 @@
    - 출결: 달별 출결 목록(증빙·나이스 체크)
    - 기록: 상벌점 메모(넣음 체크) + 관찰·지도 기록 목록, ＋로 아무 학생(다른 반 포함) 기록
    - 학생: 번호순 명단 → 학생 카드(출결 요약·기록·상벌점, 연락처·상담은 잠금 번호로 열기)
-  잠금(19차): 연락처·상담은 서버가 잠금 번호를 확인한 뒤에만 보내 줌. 한 번 풀면 30분 유지.
+  잠금(19차): 상담은 서버가 잠금 번호를 확인한 뒤에만 보내 줌. 한 번 풀면 60분 유지(30차). 30차부터 연락처는 잠금 없음.
   20차: [수업] 방으로 넘어가면 바로 다시 잠금.
   20차 (5단계)
    - 오늘: 학급 일정 상자(SHOW_SCHED), 제출물 체크 상자, 위 줄 [조종례] 버튼(노션 전달사항 페이지)
@@ -256,7 +256,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '29차';
+  const HR_UI = '30차';
   const KINDS = ['결석', '지각', '조퇴', '결과'];
   const WHYS = ['질병', '생리', '미인정', '출석인정', '체험학습', '기타'];
   const HCKEY = 'hrCache-v2', HPKEY = 'hrPending-v1';
@@ -328,7 +328,7 @@ window.HR = (function () {
   }
 
   // ── 휴대폰 저장본: 앱을 열면 지난번 자료를 먼저 보여 주고, 서버 자료가 오면 바꿔 끼움 ──
-  // (19차: 연락처·상담은 처음부터 서버가 보내지 않으므로 저장본에도 없음)
+  // (상담은 잠금을 풀어야 서버가 보내므로 저장본에 없음. 30차부터 연락처는 명단과 함께 저장됨 → 인터넷이 안 될 때도 전화 가능)
   function saveCache() {
     if (!H.data || H.fromCache) return;
     try {
@@ -606,7 +606,7 @@ window.HR = (function () {
         <div class="cs">${sum ? esc(sum) : '출결 없음'}</div>
       </button>`;
     }).join('') + `</div><div class="mini" style="margin:8px 6px">왼쪽 갈색 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=관찰·지도</div>
-      <div class="mini" style="margin:14px 6px">🔒 연락처·상담 잠금: ${unlocked() ? `풀림 (${leftMin()}분 남음) <button class="more" onclick="HR.lockNow()">지금 잠그기</button> · ` : '잠김 · '}
+      <div class="mini" style="margin:14px 6px">🔒 상담 잠금: ${unlocked() ? `풀림 (${leftMin()}분 남음) <button class="more" onclick="HR.lockNow()">지금 잠그기</button> · ` : '잠김 · '}
       <button class="more" onclick="HR.pinChange()">잠금 번호 ${H.data.pin ? '바꾸기' : '정하기'}</button></div>`;
   }
 
@@ -769,7 +769,7 @@ window.HR = (function () {
   }
 
   // ── 학생 카드 ──
-  // 19차: 연락처·상담은 잠금을 풀었을 때만 보임(그 전에는 서버가 보내지도 않음). 관찰·지도·상벌점은 늘 보임.
+  // 19차: 상담은 잠금을 풀었을 때만 보임(그 전에는 서버가 보내지도 않음). 30차: 연락처는 늘 보임. 관찰·지도·상벌점도 늘 보임.
   function openCard(id, keepScroll) {
     const s = stu(id); if (!s) return;
     const oldTop = keepScroll && $('sheet').querySelector('.sbody') ? $('sheet').querySelector('.sbody').scrollTop : 0;
@@ -788,12 +788,11 @@ window.HR = (function () {
     const open = unlocked();
     const lockBtn = `<button class="hr-lock" onclick="HR.unlock('${id}')">🔒 잠겨 있어요 · 눌러서 잠금 번호 입력</button>`;
     const lk = open ? `<span class="hr-lk">풀림 · ${leftMin()}분 남음 <button onclick="HR.lockNow()">지금 잠그기</button></span>` : '';
-    let telHtml = lockBtn;
-    if (open) {
-      const c = H.sec.contacts[id] || {};
-      telHtml = (tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t) + tel(s.name, '학생', c.tel))
-        || '<div class="mini">시트에 연락처가 없습니다</div>';
-    }
+    // 30차: 연락처는 잠금 없이 (명단과 함께 받은 자료)
+    //   (서버가 아직 29차 이하면 명단에 연락처가 없음 → 잠금을 풀었을 때 받은 연락처로 대신)
+    const c = (s.g1t || s.g2t || s.tel) ? s : ((H.sec && H.sec.contacts[id]) || {});
+    const telHtml = (tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t) + tel(s.name, '학생', c.tel))
+      || '<div class="mini">시트에 연락처가 없습니다</div>';
     let csHtml = lockBtn;
     if (open) {
       const cs = H.sec.counsel.filter(c => c[2] === id).slice().reverse();
@@ -821,7 +820,7 @@ window.HR = (function () {
       <div class="sbody">
         <div class="hr-sec">기록 · 누르고 짧게 쓰기</div>
         ${recBtns(id)}
-        <div class="hr-sec">연락처${lk}</div>
+        <div class="hr-sec">연락처</div>
         ${telHtml}
         <div class="hr-sec">출결</div>
         <table class="hr-tbl"><tr><th></th><th>이번 달</th><th>이번 학기</th><th>올해</th></tr>
@@ -1125,7 +1124,7 @@ window.HR = (function () {
     const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'x', '0', 'b'];
     $('sheet').innerHTML = `<div class="hr-pin">
       <b style="font-size:16px">🔒 ${title}</b>
-      <div class="mini" style="margin-top:4px">연락처·상담을 ${H.data.lockMin || 30}분 동안 엽니다</div>
+      <div class="mini" style="margin-top:4px">상담 기록을 ${H.data.lockMin || 60}분 동안 엽니다</div>
       <div class="hr-dots">${[0, 1, 2, 3].map(i => `<span class="${i < PIN.buf.length ? 'f' : ''}"></span>`).join('')}</div>
       <div class="msg">${PIN.busy ? '확인 중…' : esc(PIN.msg)}</div>
       <div class="hr-pad">${keys.map(k => k === 'x' ? '<button class="s" onclick="closeSheet()">닫기</button>'
@@ -1185,7 +1184,7 @@ window.HR = (function () {
     try { localStorage.removeItem(TKKEY); } catch (e) {}
     if (H.cardId && $('sheet').classList.contains('open')) openCard(H.cardId, true);
     if (H.data) render();
-    if (!quiet) toast('🔒 연락처·상담을 잠갔습니다', [], 2000);
+    if (!quiet) toast('🔒 상담 기록을 잠갔습니다', [], 2000);
   }
   // 상담 요약 고치기·지우기 (잠금 풀린 동안만)
   function csEdit(row) {
@@ -1212,7 +1211,7 @@ window.HR = (function () {
     H.subs.filter(x => x.dirty && !x.saving).forEach(x => saveSub(x.k));   // 덜 보낸 제출물 체크는 바로 보냄
     if (!H.sec) return;
     lockNow(true);
-    toast('🔒 수업 방으로 넘어가며 연락처·상담을 잠갔습니다', [], 2500);
+    toast('🔒 수업 방으로 넘어가며 상담 기록을 잠갔습니다', [], 2500);
   }
 
   // ── 20차: 학급 일정 (시트 '일정' 탭: 날짜|제목|종류|메모) ──
@@ -1658,7 +1657,7 @@ window.HR = (function () {
   window.addEventListener('online', () => { if (!H.data) return; if (H.fromCache) load(true); else retry(); });
   // 19차: 잠금 30분이 지나면 자동으로 다시 잠금 (20초마다 확인)
   setInterval(() => {
-    if (H.sec && !(H.sec.exp > Date.now())) { lockNow(true); if (vis()) toast('🔒 30분이 지나 연락처·상담을 다시 잠갔습니다', [], 3000); }
+    if (H.sec && !(H.sec.exp > Date.now())) { lockNow(true); if (vis()) toast(`🔒 ${(H.data && H.data.lockMin) || 60}분이 지나 상담 기록을 다시 잠갔습니다`, [], 3000); }
   }, 20000);
   setInterval(() => {
     if (document.visibilityState !== 'visible' || !H.data || !H.inited) return;
