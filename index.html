@@ -316,11 +316,13 @@
    - 오늘: 증빙 안 낸 학생 + 시스템에 안 넣은 상벌점 + 오늘 출결 + 사진 격자
            (학생을 누르면 패널: 출결 입력 + 기록 버튼 한 줄 = 행발·메모·상담·상벌점 — 33차)
    - 출결: 달별 출결 목록(증빙·나이스 체크)
-   - 기록: 상벌점 메모(넣음 체크) + 관찰·지도 기록 목록, ＋로 아무 학생(다른 반 포함) 기록
+   - 기록: 상벌점 메모(넣음 체크) + 행발·메모 기록 목록, ＋로 아무 학생(다른 반 포함) 기록
    - 학생: 번호순 명단 → 학생 카드(출결 요약·기록·상벌점·연락처, [상담] = 노션 학생 페이지)
   33차(2026-12-20 사용자 결정): 상담 원본은 노션 학생 페이지. [상담] 버튼은 노션 앱으로 그 학생 페이지를 엶(시트 학생 탭 M열 주소).
    상담 잠금(PIN)·앱의 상담 요약 목록·앱에서 상담 쓰기는 없앰(시트 '상담' 탭 자료는 그대로).
    기록 종류: 행발(관찰 탭) · 메모(지도 탭) · 상벌점(상점/벌점은 쓰기 창에서 고름). 예전 행특=행발, 자율·진로·칭찬·지도=메모로 묶어 보임.
+  34차: 시트 탭 이름 관찰→'행발', 지도→'메모'. 기록 줄 = 행발·메모·상점·벌점(한 번에 쓰기).
+   [상담]은 사진 패널 [상담 | 학생 카드 ›], 학생 카드 [상담 | 출결 입력]으로 옮김(상담 = 늘 왼쪽 파랑 테두리).
   20차 (5단계)
    - 오늘: 학급 일정 상자(SHOW_SCHED), 제출물 체크 상자, 위 줄 [조종례] 버튼(노션 전달사항 페이지)
    - 모아보기 탭(새로): 월별 출결 통계 / 학생부 영역별(33차: 행발·메모) 모아보기 + 복사
@@ -374,6 +376,11 @@
   .hr-date span{flex:1;text-align:center;font-weight:700;font-size:15px}
   .hr-date span.past{color:var(--결과진함)}
   .hr-link{margin-top:auto;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+  /* 34차: [상담 | 학생 카드] · [상담 | 출결 입력] 두 칸 줄. 상담 = 파랑 테두리(두 화면 같음) */
+  .hr-two{display:flex;gap:6px;margin-top:auto}
+  .hr-two > *{flex:1;min-width:0;min-height:44px;margin-top:0}
+  .hr-csb{display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--발표);background:var(--card);color:var(--발표);font-weight:700;font-size:14px;text-decoration:none}
+  .hr-csb.off{opacity:.45}
   /* 출결 한 줄 편집 패널: 체크 세 개 */
   .hr-flags{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
   .hr-flags button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700;line-height:1.25}
@@ -415,9 +422,6 @@
   .hr-rb button.on{background:var(--발표);border-color:var(--발표);color:#fff}
   .hr-rb button.m.on{background:var(--결과);border-color:var(--결과);color:#fff}
   .hr-rb button:disabled{opacity:.35}
-  /* 33차: [상담] = 노션 링크(a)를 버튼처럼 */
-  .hr-rb a{display:flex;align-items:center;justify-content:center;min-height:42px;border-radius:10px;border:1px solid var(--발표);background:var(--card);color:var(--발표);font-size:14px;font-weight:700;text-decoration:none}
-  .hr-rb button.off{opacity:.45}
   #hrBarNote{gap:5px}
   #hrBarNote .seg{flex:1;min-width:0;height:38px;align-items:stretch}
   #hrBarNote .seg button{flex:1;padding:0 4px}
@@ -552,7 +556,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '33차';
+  const HR_UI = '34차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -567,13 +571,14 @@ window.HR = (function () {
   const HXKEY = 'hrPendX-v1';                        // 19차: 못 보낸 기록·상벌점(·예전 상담 메모)
   try { localStorage.removeItem('hrTok-v1'); } catch (e) {}   // 33차: 상담 잠금 없앰 → 예전 잠금 입장권 지움
   try { localStorage.removeItem('hrCache-v1'); } catch (e) {}   // 18차 저장본엔 연락처가 있었음 → 지움
-  // 33차 기록 버튼 한 줄: 행발(관찰 탭) · 메모(지도 탭) · 상담(노션 열기) · 상벌점(쓰기 창에서 상점/벌점 고름)
-  const RK = ['행발', '메모', '상담', '상벌점'];
-  const RTAB = { '행발': '관찰', '메모': '지도', '상벌점': '상벌점' };
+  // 34차 기록 버튼 한 줄: 행발(행발 탭) · 메모(메모 탭) · 상점 · 벌점(상벌점 메모 탭). [상담]은 위 두 칸 줄로 옮김
+  const RK = ['행발', '메모', '상점', '벌점'];
+  const RTAB = { '행발': '행발', '메모': '메모', '상점': '상벌점', '벌점': '상벌점' };
+  const TABN = t => ({ '관찰': '행발', '지도': '메모' })[t] || t;   // 34차: 예전 탭 이름(저장본·보관함)을 새 이름으로
   const grp = k => (k === '행발' || k === '행특') ? '행발' : '메모';   // 예전 기록: 행특=행발, 자율·진로·칭찬·지도=메모
-  const RCOL = k => (k === '행발' || k === '상담' || k === '상점') ? 'b' : 'm';   // 버튼 색 계열
+  const RCOL = k => (k === '행발' || k === '상점') ? 'b' : 'm';   // 버튼 색 계열 (행발·상점 파랑 / 메모·벌점 갈색)
   const HINT = { '행발': '본 장면을 짧게 (행동발달사항에 쌓을 재료)', '메모': '자율·진로·칭찬·지도 등 짧게',
-                 '상벌점': '상점·벌점 사유' };
+                 '상점': '상점 사유', '벌점': '벌점 사유' };
 
   const H = {
     data: null,       // 서버에서 받은 학생·상담 등
@@ -581,7 +586,7 @@ window.HR = (function () {
     tab: 'today', mon: '', filt: 'all',
     loadedAt: 0, fromCache: false, inited: false,
     gone: new Map(),  // 방금 지운 줄 → 지운 시각
-    notes: [],        // 19차: 관찰·지도 기록
+    notes: [],        // 19차: 행발·메모 기록 (34차 탭 이름)
     pts: [],          // 19차: 상벌점 메모
     csOut: [],        // 예전(32차까지) 휴대폰에 남은 못 보낸 상담 메모 — 마저 보내기만 함
     nf: 'all',        // 기록 목록 보기(25차: 모아보기 [기록]): all·행발·메모·pt (33차)
@@ -609,11 +614,11 @@ window.HR = (function () {
   const unsavedX = () => H.notes.concat(H.pts, H.csOut).filter(r => !r.row && r.failed);
   const unsaved = () => unsavedAtt().concat(unsavedX());
   const byKX = k => H.notes.find(r => r.k === k) || H.pts.find(r => r.k === k);
-  const toNote = a => ({ k: ++K, q: 'note', tab: a[0], row: a[1], date: a[2], id: String(a[3]), name: a[4], kind: a[5], text: a[6] || '' });
+  const toNote = a => ({ k: ++K, q: 'note', tab: TABN(a[0]), row: a[1], date: a[2], id: String(a[3]), name: a[4], kind: a[5], text: a[6] || '' });
   const noteArr = r => [r.tab, r.row, r.date, r.id, r.name, r.kind, r.text];
   const toPt = a => ({ k: ++K, q: 'pt', row: a[0], date: a[1], id: String(a[2] || ''), name: a[3], pm: a[4], why: a[5] || '', done: !!a[6] });
   const ptArr = r => [r.row, r.date, r.id, r.name, r.pm, r.why, r.done];
-  const nkey = r => r.q === 'note' ? r.tab + ':' + r.row : 'p:' + r.row;   // 관찰·지도는 탭이 둘이라 탭+줄번호로 구별
+  const nkey = r => r.q === 'note' ? r.tab + ':' + r.row : 'p:' + r.row;   // 행발·메모는 탭이 둘이라 탭+줄번호로 구별
   const short = (t, n) => { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
   const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return ymdOf(x); };
   const sortNo = list => list.slice().sort((a, b) => (+a.no || 99) - (+b.no || 99) || (a.id < b.id ? -1 : 1));
@@ -738,6 +743,7 @@ window.HR = (function () {
     xs.forEach(p => {
       if (!p || !p.uid) return;
       const field = p.q === 'note' ? 'notes' : p.q === 'pt' ? 'pts' : 'csOut';
+      if (p.tab) p.tab = TABN(p.tab);
       if (!H[field].some(r => r.uid === p.uid)) H[field].push(Object.assign({ k: ++K, row: null, failed: true }, p));
     });
   }
@@ -932,7 +938,7 @@ window.HR = (function () {
           <div class="hr-date"><button onclick="HR.pday(-1)" aria-label="전날">‹</button>
             <span class="${P.date !== today ? 'past' : ''}">${P.date === today ? '오늘 ' : ''}${md(P.date)}</span>
             <button onclick="HR.pday(1)" aria-label="다음날">›</button></div>
-          <button class="hr-link" style="margin-top:10px" onclick="HR.card('${s.id}')">학생 카드 ›</button>
+          <div class="hr-two" style="margin-top:10px">${csBtn(s)}<button class="hr-link" onclick="HR.card('${s.id}')">학생 카드 ›</button></div>
         </div>
       </div>
       <div class="sbody">
@@ -1064,7 +1070,7 @@ window.HR = (function () {
   }
 
   // ── 학생 카드 ──
-  // 33차: 잠금 없음. 기록 버튼 줄의 [상담]이 노션 학생 페이지를 엶(앱에 상담 요약은 안 보임).
+  // 33차: 잠금 없음. [상담]이 노션 학생 페이지를 엶(앱에 상담 요약은 안 보임). 34차: 사진 옆 [상담 | 출결 입력]
   function openCard(id, keepScroll) {
     const s = stu(id); if (!s) return;
     const oldTop = keepScroll && $('sheet').querySelector('.sbody') ? $('sheet').querySelector('.sbody').scrollTop : 0;
@@ -1093,11 +1099,11 @@ window.HR = (function () {
           <div class="mini" style="margin:3px 0 0">${noOf(s)}번${s.role ? ' · ' + esc(s.role) : ''}${s.state && s.state !== '재학' ? ' · ' + esc(s.state) : ''}</div>
           ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
           ${birthTxt(s) ? `<div class="mini" style="margin:2px 0 0">${birthTxt(s)}</div>` : ''}
-          <button class="hr-save" style="margin-top:auto" onclick="HR.att('${id}')">출결 입력</button>
+          <div class="hr-two">${csBtn(s)}<button class="hr-save" onclick="HR.att('${id}')">출결 입력</button></div>
         </div>
       </div>
       <div class="sbody">
-        <div class="hr-sec">기록 · 누르고 짧게 쓰기 · [상담]은 노션</div>
+        <div class="hr-sec">기록 · 누르고 짧게 쓰기</div>
         ${recBtns(id)}
         <div class="hr-sec">연락처</div>
         ${telHtml}
@@ -1117,16 +1123,14 @@ window.HR = (function () {
   }
 
   // ── 19차: 기록하기 ──
-  // 33차: 기록 버튼 한 줄 = 행발 · 메모 · 상담(노션) · 상벌점
+  // 34차: 기록 버튼 한 줄 = 행발 · 메모 · 상점 · 벌점 (누르면 바로 그 종류로 쓰기 창)
   function recBtns(id, fromPanel) {
-    const s = stu(id);
-    return `<div class="hr-opts hr-rb">${RK.map(k => k === '상담' ? csBtn(s)
-      : `<button class="${RCOL(k)}" onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
+    return `<div class="hr-opts hr-rb">${RK.map(k => `<button class="${RCOL(k)}" onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
   }
   // [상담] = 그 학생 노션 상담 페이지(시트 학생 탭 M열). 안드로이드는 노션 앱으로 바로(빈 탭 없음)
   function csBtn(s) {
-    if (s && /^https?:/.test(s.ns || '')) return notionLink(s.ns, '상담');
-    return `<button class="b off" onclick="HR.noNs()">상담</button>`;
+    if (s && /^https?:/.test(s.ns || '')) return notionLink(s.ns, '상담', 'hr-csb');
+    return `<button class="hr-csb off" onclick="HR.noNs()">상담</button>`;
   }
   // 한 줄 표시: [행발] 12/13 내용 (예전 행특은 행발, 자율·진로·칭찬·지도는 메모로 보임)
   function noteLine(r) {
@@ -1141,28 +1145,28 @@ window.HR = (function () {
     return `<div style="margin-top:6px">${ns.map(noteLine).join('')}${ps.map(p => `<button class="hr-nt" onclick="HR.pt(${p.k})"><span class="hr-tag ${p.pm === '벌점' ? 'm' : ''}">${esc(p.pm)}</span>${esc(p.why || '')}</button>`).join('')}</div>`;
   }
 
-  // 쓰기 창. W = {id(다른 반이면 ''), name, kind(행발·메모·상벌점), pm(상점·벌점, 고르기 전엔 ''), date}
-  // 33차: 상벌점은 버튼 하나 → 창 안에서 상점/벌점을 꼭 골라야 저장됨(실수 방지로 미리 골라 두지 않음)
-  const W = { id: '', name: '', kind: '', pm: '', date: '' };
+  // 쓰기 창. W = {id(다른 반이면 ''), name, kind(행발·메모·상점·벌점, 다른 반은 고르기 전 ''), date}
+  // 34차: 우리반 학생은 누른 버튼 종류로 바로 씀(창 위 줄에서 바꿀 수도 있음). 다른 반 학생은 상점·벌점을 꼭 골라야 저장
+  const W = { id: '', name: '', kind: '', date: '' };
   function openWrite(id, kind, date) {
     const s = id ? stu(id) : null;
     if (id && !s) return;
     const today = localYMD();
-    if (kind === '상점' || kind === '벌점') kind = '상벌점';
-    if (!RTAB[kind] || !id) kind = id ? (RTAB[kind] ? kind : '행발') : '상벌점';
-    W.id = id || ''; W.name = s ? s.name : ''; W.kind = kind; W.pm = '';
+    if (kind === '상벌점') kind = '';
+    if (!RTAB[kind]) kind = '';
+    if (id && !kind) kind = '행발';
+    if (!id && kind !== '상점' && kind !== '벌점') kind = '';
+    W.id = id || ''; W.name = s ? s.name : ''; W.kind = kind;
     W.date = date && date < today ? date : today;
     H.cardId = '';
-    const kinds = ['행발', '메모', '상벌점'];
+    const kinds = id ? RK : ['상점', '벌점'];
     $('sheet').innerHTML = `
       <b style="font-size:17px">${s ? noOf(s) + ' ' + esc(s.name) : '다른 반 학생'}</b>
       <span class="mini" style="margin-left:6px">${W.date === today ? '오늘 ' : ''}${md(W.date)}</span>
-      ${id ? `<div class="hr-opts hr-rb w3" id="hrWk" style="margin-top:10px">${kinds.map(k =>
-        `<button class="${RCOL(k)} ${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>` : ''}
-      <div class="hr-opts hr-rb" id="hrPm" style="grid-template-columns:1fr 1fr;margin-top:6px;${W.kind === '상벌점' ? '' : 'display:none'}">${['상점', '벌점'].map(p =>
-        `<button class="${RCOL(p)}" data-p="${p}" onclick="HR.wp('${p}')">${p}</button>`).join('')}</div>
+      <div class="hr-opts hr-rb" id="hrWk" style="margin-top:10px;${id ? '' : 'grid-template-columns:1fr 1fr'}">${kinds.map(k =>
+        `<button class="${RCOL(k)} ${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
       ${id ? '' : '<input class="hr-nm" id="hrNm" placeholder="반과 이름 (예: 2-3 홍길동)" maxlength="40">'}
-      <textarea id="txt" maxlength="1000" placeholder="${esc(HINT[W.kind])}"></textarea>
+      <textarea id="txt" maxlength="1000" placeholder="${esc(HINT[W.kind] || '사유')}"></textarea>
       <div class="mini" id="hrWnote" style="margin-top:4px">${noteFor(W.kind)}</div>
       <div class="row2">
         <button class="btn" onclick="closeSheet()">닫기</button>
@@ -1172,43 +1176,39 @@ window.HR = (function () {
     setTimeout(() => { const t = id ? $('txt') : $('hrNm'); if (t) t.focus(); }, 200);
   }
   function noteFor(k) {
-    return k === '상벌점' ? '상점·벌점을 먼저 고르세요 · 상벌점 메모 탭에 저장 · 학교 시스템에 넣으면 [넣음]'
-      : k === '행발' ? '관찰 탭에 ‘행발’로 저장 · 모아보기 [학생부]에서 학생별로 모아 복사'
-      : '지도 탭에 ‘메모’로 저장';
+    return !k ? '상점·벌점을 먼저 고르세요 · 상벌점 메모 탭에 저장'
+      : RTAB[k] === '상벌점' ? '상벌점 메모 탭에 저장 · 학교 시스템에 넣으면 [넣음]'
+      : k === '행발' ? '행발 탭에 저장 · 모아보기 [학생부]에서 학생별로 모아 복사'
+      : '메모 탭에 저장';
   }
   function pickKind(k) {
     W.kind = k;
     document.querySelectorAll('#hrWk button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
-    $('hrPm').style.display = k === '상벌점' ? '' : 'none';
     $('txt').placeholder = HINT[k];
     $('hrWnote').textContent = noteFor(k);
-  }
-  function pickPm(p) {
-    W.pm = p;
-    document.querySelectorAll('#hrPm button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   }
   function saveWrite() {
     const text = ($('txt').value || '').trim();
     const name = W.id ? W.name : (($('hrNm') && $('hrNm').value) || '').trim();
     const t = RTAB[W.kind];
     if (!W.id && !name) { toast('이름을 적어 주세요', [], 2500); return; }
-    if (t === '상벌점' && !W.pm) { toast('상점인지 벌점인지 먼저 골라 주세요', [], 2500); return; }
+    if (!t) { toast('상점인지 벌점인지 먼저 골라 주세요', [], 2500); return; }
     if (t !== '상벌점' && !text) { toast('내용을 적어 주세요', [], 2500); return; }
     closeSheet();
     const base = { k: ++K, uid: newUid(), row: null, date: W.date, id: W.id, name: name };
     let r;
-    if (t === '상벌점') { r = Object.assign(base, { q: 'pt', pm: W.pm, why: text, done: false }); H.pts.push(r); }
+    if (t === '상벌점') { r = Object.assign(base, { q: 'pt', pm: W.kind, why: text, done: false }); H.pts.push(r); }
     else { r = Object.assign(base, { q: 'note', tab: t, kind: W.kind, text: text }); H.notes.push(r); }
     render();
     const tag = 'hxs' + r.k;
-    const what = r.q === 'pt' ? r.pm : r.kind;
+    const what = W.kind;
     const acts = [['고치기', () => r.q === 'pt' ? openPt(r.k) : openNote(r.k)], ['취소', () => removeX(r.k)]];
     toast(`${esc(name)} <b>${esc(what)}</b> <span id="${tag}" style="opacity:.7">저장 중…</span>`, acts, 4000);
     sendX(r).then(() => { const el = $(tag); if (el) el.textContent = '✓ 저장됨'; },
       e => toast(`${esc(name)} ${esc(what)} 저장 못 함 — 휴대폰에 보관했다가 자동으로 다시 보냅니다.<br><small>${esc(e && e.message)}</small>`,
         [['지금 다시', retry]], 8000));
   }
-  // 관찰·지도 한 줄 고치기·지우기 (수업 방의 글 쓰기 창을 그대로 씀)
+  // 행발·메모 한 줄 고치기·지우기 (수업 방의 글 쓰기 창을 그대로 씀)
   function openNote(k) {
     const r = byKX(k); if (!r || r.q !== 'note') return;
     const s = stu(r.id);
@@ -1230,7 +1230,7 @@ window.HR = (function () {
       toast('고쳤습니다', [], 2000);
     } catch (e) { r.text = old; render(); toast(`저장 실패: ${esc(e && e.message)}`, [], 5000); }
   }
-  // 관찰·지도·상벌점 지우기 (저장 전이면 보내지 않고 버림)
+  // 행발·메모·상벌점 지우기 (저장 전이면 보내지 않고 버림)
   async function removeX(k) {
     const r = byKX(k); if (!r || r.busy) return;
     r.busy = true;
@@ -1361,7 +1361,7 @@ window.HR = (function () {
         ${open.length ? open.map(ptRow).join('') : '<div class="mini" style="margin:2px 0 6px">모두 넣었습니다</div>'}
         ${f === 'pt' && recent.length ? `<h5 style="margin-top:10px;color:var(--sub)">최근 30일 넣은 것</h5>${recent.map(ptRow).join('')}` : ''}
       </div>`;
-      if (f === 'pt') html += `<div class="mini" style="margin:8px 6px">＋ 버튼 → 학생 고르기(다른 반은 이름 입력) → [상벌점]에서 상점·벌점 고르기. 통계는 학교 시스템에서.</div>`;
+      if (f === 'pt') html += `<div class="mini" style="margin:8px 6px">＋ 버튼 → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
     }
     if (f !== 'pt') {
       const list = H.notes.filter(r => f === 'all' || grp(r.kind) === f)
@@ -1388,7 +1388,7 @@ window.HR = (function () {
     H.cardId = '';
     const list = sortNo(H.data.students);
     $('sheet').innerHTML = `<b style="font-size:17px">누구를 기록할까요?</b>
-      <div class="hr-pick">${list.map(s => `<button onclick="HR.write('${s.id}','${H.nf === 'pt' ? '상벌점' : H.nf === '메모' ? '메모' : '행발'}')"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
+      <div class="hr-pick">${list.map(s => `<button onclick="HR.write('${s.id}','${H.nf === 'pt' ? '벌점' : H.nf === '메모' ? '메모' : '행발'}')"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
       <button class="hr-link" style="width:100%;margin-top:10px" onclick="HR.write('','상벌점')">다른 반 학생 (상벌점만) — 이름 직접 입력</button>
       <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button></div>`;
     openSheet();
@@ -1882,7 +1882,7 @@ window.HR = (function () {
     filt: f => { H.filt = f; render(); },
     // 19차
     write: (id, k, fromPanel) => { const d = fromPanel ? P.date : ''; if ($('sheet').classList.contains('open')) hideSheet(); openWrite(id, k, d); },
-    wk: pickKind, wp: pickPm, wsave: saveWrite,
+    wk: pickKind, wsave: saveWrite,
     noNs: () => toast('이 학생 노션 상담 페이지 주소가 없어요 · 시트 학생 탭 M열(노션 상담)에 넣어 주세요', [], 3500),
     note: k => { if ($('sheet').classList.contains('open')) hideSheet(); openNote(k); },
     pt: k => { if ($('sheet').classList.contains('open')) hideSheet(); openPt(k); },
@@ -2030,7 +2030,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '33차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '34차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
