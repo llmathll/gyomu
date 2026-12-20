@@ -243,7 +243,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '38차';
+  const HR_UI = '39차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -1440,16 +1440,18 @@ window.HR = (function () {
     const maxD = all.filter(b => !b[3]).reduce((m, b) => b[1] > m ? b[1] : m, '');
     return all.filter(b => !b[4] && (b[3] ? b[3] >= today : b[1] === maxD)).sort((a, b) => a[0] - b[0]);
   }
+  // 39차: 칠판 전달사항은 줄마다 '• ' 글머리(화면·복사 모두). 시트엔 글만 두고, 이미 점이 있으면 겹치지 않게
+  const bdDot = t => '• ' + String(t).replace(/^\s*[•·\-*]\s*/, '');
   function copyBoard() {
     const list = boardNow();
     if (!list.length) { toast('지금 칠판 전달사항이 없습니다', [], 2500); return; }
-    copyText(list.map(b => b[2]).join('\n'), `전달사항 ${list.length}줄 복사 · Keep [전달사항]에 전체 바꿔 붙여넣기`);
+    copyText(list.map(b => bdDot(b[2])).join('\n'), `전달사항 ${list.length}줄 복사 · Keep [전달사항]에 전체 바꿔 붙여넣기`);
   }
   function boardBox() {
     const list = boardNow();
     return `<div class="hr-box"><h5><span>칠판 전달사항 ${list.length}줄</span>
       <button onclick="HR.copyBoard()">복사</button><button onclick="HR.boardNew()">＋</button></h5>
-      ${list.length ? list.map((b, i) => `<div class="hr-sc"><span class="t" style="white-space:normal"${b[0] > 0 ? ` onclick="HR.boardEdit(${b[0]})"` : ''}>${esc(b[2])}${b[3] ? `<small>~${md(b[3])}</small>` : ''}</span>
+      ${list.length ? list.map((b, i) => `<div class="hr-sc"><span class="t" style="white-space:normal"${b[0] > 0 ? ` onclick="HR.boardEdit(${b[0]})"` : ''}>${esc(bdDot(b[2]))}${b[3] ? `<small>~${md(b[3])}</small>` : ''}</span>
         ${b[0] > 0 ? `${i > 0 && list[i - 1][0] > 0 ? `<button class="hr-x" onclick="HR.boardUp(${b[0]})" aria-label="위로">▲</button>` : ''}<button class="hr-x" onclick="HR.boardDel(${b[0]}, this)">✕</button>` : '<small class="mini" style="margin:0">저장 중</small>'}</div>`).join('')
         : '<div class="mini" style="margin:0 0 6px">조례에 ㅈㄷ 로 적거나 ＋로 넣기</div>'}</div>`;
   }
