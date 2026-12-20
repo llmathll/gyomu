@@ -548,7 +548,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '36차';
+  const HR_UI = '37차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -1057,7 +1057,7 @@ window.HR = (function () {
 
   // ── 학생 카드 ──
   // 33차: 잠금 없음. [상담]이 노션 학생 페이지를 엶(앱에 상담 요약은 안 보임).
-  // 35차: 카드의 [출결 입력] 없앰(출결은 사진·학생 명단을 누르면 뜨는 출결 화면에서). [상담]은 반 칸 크기 그대로 왼쪽
+  // 35차: 카드의 [출결 입력] 없앰. 37차: 그 자리에 [‹ 출결 기록](회색) = 출결 화면으로 돌아가기. 출결 화면 [학생 카드 ›]와 짝
   function openCard(id, keepScroll) {
     const s = stu(id); if (!s) return;
     const oldTop = keepScroll && $('sheet').querySelector('.sbody') ? $('sheet').querySelector('.sbody').scrollTop : 0;
@@ -1086,7 +1086,7 @@ window.HR = (function () {
           <div class="mini" style="margin:3px 0 0">${noOf(s)}번${s.role ? ' · ' + esc(s.role) : ''}${s.state && s.state !== '재학' ? ' · ' + esc(s.state) : ''}</div>
           ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
           ${birthTxt(s) ? `<div class="mini" style="margin:2px 0 0">${birthTxt(s)}</div>` : ''}
-          <div class="hr-two">${csBtn(s)}<span aria-hidden="true"></span></div>
+          <div class="hr-two">${csBtn(s)}<button class="hr-link" onclick="HR.att('${id}')">‹ 출결 기록</button></div>
         </div>
       </div>
       <div class="sbody">
@@ -2017,7 +2017,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '36차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '37차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
