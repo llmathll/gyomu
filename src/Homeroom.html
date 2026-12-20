@@ -243,7 +243,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '35차';
+  const HR_UI = '36차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -615,7 +615,7 @@ window.HR = (function () {
         <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
         <div class="side">
           <div class="nmL"><small>${noOf(s)}</small>${esc(s.name)}</div>
-          <div class="mini" style="margin:3px 0 0">${esc(H.data.cls || '')} 출결${s.role ? ' · ' + esc(s.role) : ''}</div>
+          <div class="mini" style="margin:3px 0 0">${esc(H.data.cls || '')} 우리반${s.role ? ' · ' + esc(s.role) : ''}</div>
           <div class="hr-date"><button onclick="HR.pday(-1)" aria-label="전날">‹</button>
             <span class="${P.date !== today ? 'past' : ''}">${P.date === today ? '오늘 ' : ''}${md(P.date)}</span>
             <button onclick="HR.pday(1)" aria-label="다음날">›</button></div>
@@ -623,16 +623,16 @@ window.HR = (function () {
         </div>
       </div>
       <div class="sbody">
-        <div class="hr-step">① 구분</div>
+        <div class="hr-step">출결 기록</div>
         <div class="hr-opts">${KINDS.map(k => `<button class="k ${P.kind === k ? 'on' : ''}" onclick="HR.pk('${k}')">${k}</button>`).join('')}</div>
-        ${P.kind ? `<div class="hr-step">② 사유${P.kind === '결석' ? ' (누르면 저장)' : ''}</div>
+        ${P.kind ? `<div class="hr-step">사유${P.kind === '결석' ? ' (누르면 저장)' : ''}</div>
           <div class="hr-opts w3">${WHYS.map(w => `<button class="w ${P.why === w ? 'on' : ''}" onclick="HR.pw('${w}')">${w}</button>`).join('')}</div>` : ''}
-        ${P.kind && P.why && P.kind !== '결석' ? `<div class="hr-step">③ 교시${P.kind === '결과' ? ' (여러 개 고르고 저장)' : ' (누르면 저장)'}</div>
+        ${P.kind && P.why && P.kind !== '결석' ? `<div class="hr-step">교시${P.kind === '결과' ? ' (여러 개 고르고 저장)' : ' (누르면 저장)'}</div>
           <div class="hr-opts">${pers.map(p => `<button class="p ${P.per.includes(p) ? 'on' : ''}" onclick="HR.pp('${p}')">${perLabel(p)}</button>`).join('')}</div>
           ${P.kind === '결과' ? `<button class="hr-save" onclick="HR.psave()" ${P.per.length ? '' : 'disabled style="opacity:.45"'}>저장${P.per.length ? ' · ' + P.per.join(',') + '교시' : ''}</button>` : ''}` : ''}
         ${dayRecs.length ? `<div class="hr-step">${md(P.date)} 이 학생 출결 (누르면 증빙·나이스·메모·지우기)</div>
           <div class="tl">${dayRecs.map(r => `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(lab(r))}${owe(r) ? ' · 미증빙' : ''}</button>`).join('')}</div>` : ''}
-        <div class="hr-step" style="margin-top:18px">기록 · 누르고 짧게 쓰기${P.date !== today ? ` (${md(P.date > today ? today : P.date)})` : ''}</div>
+        <div class="hr-step" style="margin-top:18px">생활 기록 · 누르고 짧게 쓰기${P.date !== today ? ` (${md(P.date > today ? today : P.date)})` : ''}</div>
         ${recBtns(s.id, true)}
         ${dayNotes(s.id, P.date)}
       </div>`;
@@ -785,7 +785,7 @@ window.HR = (function () {
         </div>
       </div>
       <div class="sbody">
-        <div class="hr-sec">기록 · 누르고 짧게 쓰기</div>
+        <div class="hr-sec">생활 기록 · 누르고 짧게 쓰기</div>
         ${recBtns(id)}
         <div class="hr-sec">연락처</div>
         ${telHtml}
