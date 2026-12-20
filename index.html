@@ -548,7 +548,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '37차';
+  const HR_UI = '38차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -1754,26 +1754,40 @@ window.HR = (function () {
     const list = boardNow();
     return `<div class="hr-box"><h5><span>칠판 전달사항 ${list.length}줄</span>
       <button onclick="HR.copyBoard()">복사</button><button onclick="HR.boardNew()">＋</button></h5>
-      ${list.length ? list.map(b => `<div class="hr-sc"><span class="t" style="white-space:normal">${esc(b[2])}${b[3] ? `<small>~${md(b[3])}</small>` : ''}</span>
-        ${b[0] > 0 ? `<button class="hr-x" onclick="HR.boardDel(${b[0]}, this)">✕</button>` : '<small class="mini" style="margin:0">저장 중</small>'}</div>`).join('')
+      ${list.length ? list.map((b, i) => `<div class="hr-sc"><span class="t" style="white-space:normal"${b[0] > 0 ? ` onclick="HR.boardEdit(${b[0]})"` : ''}>${esc(b[2])}${b[3] ? `<small>~${md(b[3])}</small>` : ''}</span>
+        ${b[0] > 0 ? `${i > 0 && list[i - 1][0] > 0 ? `<button class="hr-x" onclick="HR.boardUp(${b[0]})" aria-label="위로">▲</button>` : ''}<button class="hr-x" onclick="HR.boardDel(${b[0]}, this)">✕</button>` : '<small class="mini" style="margin:0">저장 중</small>'}</div>`).join('')
         : '<div class="mini" style="margin:0 0 6px">조례에 ㅈㄷ 로 적거나 ＋로 넣기</div>'}</div>`;
   }
-  function openBoardNew() {
+  // 38차: 줄을 누르면 고치기(같은 창, 내용·까지 고치고 저장 / 지우기)
+  let BD = 0;   // 고치는 줄 번호 (0 = 새로 더하기)
+  function openBoardNew(row) {
     H.cardId = '';
-    $('sheet').innerHTML = `<b style="font-size:17px">칠판 전달사항 더하기</b>
-      <textarea id="txt" maxlength="300" placeholder="예: 방학까지 마지막 힘내자!"></textarea>
-      <label class="hr-in">까지 (비우면 다음 새 전달사항이 나올 때까지)<input class="hr-nm" id="hrBdU" type="date" style="margin-top:4px"></label>
+    const x = row ? boardAll().find(b => b[0] === row) : null;
+    if (row && !x) return;
+    BD = x ? row : 0;
+    $('sheet').innerHTML = `<b style="font-size:17px">${x ? '칠판 전달사항 고치기' : '칠판 전달사항 더하기'}</b>
+      <textarea id="txt" maxlength="300" placeholder="예: 방학까지 마지막 힘내자!">${x ? esc(x[2]) : ''}</textarea>
+      <label class="hr-in">까지 (비우면 다음 새 전달사항이 나올 때까지)<input class="hr-nm" id="hrBdU" type="date" value="${x ? esc(x[3] || '') : ''}" style="margin-top:4px"></label>
       <div class="row2">
+        ${x ? `<button class="btn" style="color:var(--결과진함)" onclick="HR.boardDel(${row}, this)">지우기</button>` : ''}
         <button class="btn" onclick="closeSheet()">닫기</button>
         <button class="btn pri" onclick="HR.boardSave()">저장</button>
       </div>`;
     openSheet();
-    setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
+    if (!x) setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
   }
   async function saveBoard() {
     const text = ($('txt').value || '').trim(), until = ($('hrBdU').value || '').trim();
     if (!text) { toast('내용을 적어 주세요', [], 2500); return; }
     closeSheet();
+    if (BD) {
+      const b = boardAll().find(x => x[0] === BD); if (!b) return;
+      const old = b.slice();
+      b[2] = text; b[3] = until; render();
+      try { await run('updateBoard', old[0], old[2], text, until); saveCache(); toast('칠판 전달사항을 고쳤습니다', [], 2000); }
+      catch (e) { b[2] = old[2]; b[3] = old[3]; render(); toast(`고치지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+      return;
+    }
     const list = H.data.board || (H.data.board = []);
     const tmp = [-(++K), localYMD(), text, until, false];
     list.push(tmp); render();
@@ -1787,8 +1801,24 @@ window.HR = (function () {
       toast(`저장하지 못했습니다 (인터넷 연결 확인)<br><small>${esc(e && e.message)}</small>`, [], 6000);
     }
   }
+  // 38차: 순서 바꾸기 = 바로 윗줄과 내용 맞바꾸기(시트에서도 두 줄의 날짜·내용·까지·출처를 맞바꿈 → 복사 순서도 바뀜)
+  let bdBusy = false;
+  async function upBoard(row) {
+    if (bdBusy) return;
+    const list = boardNow(), i = list.findIndex(b => b[0] === row);
+    if (i < 1) return;
+    const a = list[i - 1], b = list[i];
+    const sa = a.slice(1), sb = b.slice(1);
+    const swap = (x, y) => { for (let k = 1; k < x.length; k++) x[k] = y[k - 1]; };
+    swap(a, sb); swap(b, sa); render();
+    bdBusy = true;
+    try { await run('swapBoard', a[0], sa[1], b[0], sb[1]); saveCache(); }
+    catch (e) { swap(a, sa); swap(b, sb); render(); toast(`순서를 바꾸지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+    finally { bdBusy = false; }
+  }
   async function delBoard(row, btn) {
     if (!btn.dataset.ask) { btn.dataset.ask = '1'; btn.textContent = '지울까요?'; return; }
+    if ($('sheet').classList.contains('open')) closeSheet();
     const b = boardAll().find(x => x[0] === row); if (!b) return;
     b[4] = true; render();
     try { await run('delBoard', row, b[2]); saveCache(); toast('칠판 전달사항을 내렸습니다', [], 2000); }
@@ -1903,7 +1933,9 @@ window.HR = (function () {
     copyRec: id => copyRec(id),
     // 21차
     copySched, copyBoard,
-    boardNew: () => { if ($('sheet').classList.contains('open')) hideSheet(); openBoardNew(); },
+    boardNew: () => { if ($('sheet').classList.contains('open')) hideSheet(); openBoardNew(0); },
+    boardUp: row => upBoard(row),
+    boardEdit: row => { if ($('sheet').classList.contains('open')) hideSheet(); openBoardNew(row); },
     boardSave: saveBoard,
     boardDel: (row, btn) => delBoard(row, btn),
     // 25차
@@ -2017,7 +2049,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '37차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '38차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
