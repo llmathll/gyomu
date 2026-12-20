@@ -7,10 +7,13 @@
 <!-- 밝은·어두운 화면을 앱이 직접 준비함 → 브라우저가 색을 제멋대로 어둡게 바꾸지 않게 -->
 <meta name="color-scheme" content="light dark">
 <!-- 27차: 홈 화면 앱(PWA) 설정 — 이름·아이콘·주소창 없는 전체 화면 -->
-<title>교무수첩</title>
+<title>T'PLAN</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="T'PLAN">
+<meta name="application-name" content="T'PLAN">
 <meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1c1d20" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -357,7 +360,7 @@ function showLogin() {
   const box = document.createElement('div');
   box.id = 'login';
   box.innerHTML = `<div class="lg-in">
-      <div class="lg-title">교무수첩</div>
+      <div class="lg-title">T'PLAN</div>
       <div class="lg-sub">선생님 구글 계정으로 한 번 로그인하면<br>30일 동안 다시 묻지 않아요.</div>
       <div id="gBtn" class="lg-g">구글 로그인 버튼 불러오는 중…</div>
       <div id="loginMsg" class="lg-msg"></div>
