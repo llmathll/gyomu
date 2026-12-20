@@ -18,6 +18,7 @@
    기록 종류: 행발(관찰 탭) · 메모(지도 탭) · 상벌점(상점/벌점은 쓰기 창에서 고름). 예전 행특=행발, 자율·진로·칭찬·지도=메모로 묶어 보임.
   34차: 시트 탭 이름 관찰→'행발', 지도→'메모'. 기록 줄 = 행발·메모·상점·벌점(한 번에 쓰기).
    [상담]은 사진 패널 [상담 | 학생 카드 ›], 학생 카드 [상담 | 출결 입력]으로 옮김(상담 = 늘 왼쪽 파랑 테두리).
+  35차: 학생 카드 [출결 입력] 없앰([상담]만 반 칸), 학생 탭 명단을 누르면 사진 누를 때와 같은 출결 화면.
   20차 (5단계)
    - 오늘: 학급 일정 상자(SHOW_SCHED), 제출물 체크 상자, 위 줄 [조종례] 버튼(노션 전달사항 페이지)
    - 모아보기 탭(새로): 월별 출결 통계 / 학생부 영역별(33차: 행발·메모) 모아보기 + 복사
@@ -242,7 +243,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '34차';
+  const HR_UI = '35차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -573,7 +574,7 @@ window.HR = (function () {
     loadPhotos([...new Set(list.map(r => r.id))]);
   }
 
-  // 학생 탭: 번호순 한 줄씩 (사진 | 번호 이름 · 1인1역 | 올해 출결 횟수)
+  // 학생 탭: 번호순 한 줄씩 (사진 | 번호 이름 · 1인1역 | 올해 출결 횟수). 35차: 누르면 오늘 탭 사진과 같은 출결 화면
   function renderStu() {
     const R = ranges(localYMD());
     const list = sortNo(H.data.students);
@@ -583,7 +584,7 @@ window.HR = (function () {
       const short = { '결석': '결', '지각': '지', '조퇴': '조', '결과': '과' };
       const nn = H.notes.filter(r => r.id === s.id && r.date >= R.year[0] && r.date <= R.year[1]).length;
       const sum = [KINDS.filter(k => c(k)).map(k => `${short[k]}${c(k)}`).join(' '), nn ? `기록${nn}` : ''].filter(x => x).join(' · ');
-      return `<button class="srow ${mine.some(owe) ? 'zero' : ''}" onclick="HR.card('${s.id}')">
+      return `<button class="srow ${mine.some(owe) ? 'zero' : ''}" onclick="HR.att('${s.id}')">
         <div class="ph" data-ph="${s.id}" ${phStyle(s.id)}></div>
         <div class="nm2"><small>${noOf(s)}</small>${esc(s.name)}${s.role ? ` <small>${esc(s.role)}</small>` : ''}</div>
         <div class="cs">${sum ? esc(sum) : '출결 없음'}</div>
@@ -750,7 +751,8 @@ window.HR = (function () {
   }
 
   // ── 학생 카드 ──
-  // 33차: 잠금 없음. [상담]이 노션 학생 페이지를 엶(앱에 상담 요약은 안 보임). 34차: 사진 옆 [상담 | 출결 입력]
+  // 33차: 잠금 없음. [상담]이 노션 학생 페이지를 엶(앱에 상담 요약은 안 보임).
+  // 35차: 카드의 [출결 입력] 없앰(출결은 사진·학생 명단을 누르면 뜨는 출결 화면에서). [상담]은 반 칸 크기 그대로 왼쪽
   function openCard(id, keepScroll) {
     const s = stu(id); if (!s) return;
     const oldTop = keepScroll && $('sheet').querySelector('.sbody') ? $('sheet').querySelector('.sbody').scrollTop : 0;
@@ -779,7 +781,7 @@ window.HR = (function () {
           <div class="mini" style="margin:3px 0 0">${noOf(s)}번${s.role ? ' · ' + esc(s.role) : ''}${s.state && s.state !== '재학' ? ' · ' + esc(s.state) : ''}</div>
           ${s.note ? `<div class="mini" style="margin:2px 0 0">${esc(s.note)}</div>` : ''}
           ${birthTxt(s) ? `<div class="mini" style="margin:2px 0 0">${birthTxt(s)}</div>` : ''}
-          <div class="hr-two">${csBtn(s)}<button class="hr-save" onclick="HR.att('${id}')">출결 입력</button></div>
+          <div class="hr-two">${csBtn(s)}<span aria-hidden="true"></span></div>
         </div>
       </div>
       <div class="sbody">
