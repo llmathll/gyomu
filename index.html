@@ -305,7 +305,7 @@
 
 <!--
   교무수첩 — 우리반 방 화면 (Homeroom.html) · 22차
-  이 파일은 혼자 열리는 페이지가 아니라, 서버(Code.gs의 doGet)가 Index.html 안의 HOMEROOM 표시 자리에 끼워 넣는 '조각'입니다.
+  이 파일은 혼자 열리는 페이지가 아니라, build.py가 Index.html 안의 HOMEROOM 표시 자리에 끼워 index.html로 합치는 '조각'입니다(27차부터).
   그래서 Index.html에 있는 공용 부품을 그대로 빌려 씁니다:
     run(서버 부르기), $, esc, toast(알림), openSheet/closeSheet(아래 패널), askContent(글 쓰기 창),
     loadPhotos/phStyle(사진), localYMD·newUid·shortNo, 색(--결과 갈색 / --발표 푸른색) 등.
@@ -408,13 +408,6 @@
   .hr-tbl td{padding:5px 0;border-top:1px solid var(--line)}
   .hr-tbl td:first-child{text-align:left;font-weight:700}
   .hr-tbl td.z{color:var(--sub)}
-  .hr-cs{padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
-  .hr-cs .h{font-weight:700}
-  .hr-cs .h small{font-weight:400;color:var(--sub);margin-left:4px}
-  .hr-cs .f{color:var(--결과진함);font-size:13px;margin-top:2px}
-  .hr-cs a{font-size:13px;color:var(--발표)}
-  .hr-cs .more{color:var(--발표);font-size:13px;padding:2px 0}
-  .hr-cs .txt.cut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   /* 19차: 기록 버튼 (33차: 행발·상담·상점 = 푸른 테두리 / 메모·상벌점·벌점 = 갈색 테두리) */
   .hr-rb button{min-height:42px;font-size:14px}
   .hr-rb button.b{color:var(--발표);border-color:var(--발표)}
@@ -439,9 +432,7 @@
   .hr-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
   .hr-pick button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 2px}
   .hr-pick button small{color:var(--sub);margin-right:2px;font-weight:400}
-  /* 20차: 조종례 버튼 · 일정·제출물 상자 · 모아보기 */
-  .hr-nlink{flex:none;height:38px;padding:0 12px;border-radius:19px;display:flex;align-items:center;font-size:14px;font-weight:700;
-    text-decoration:none;color:var(--accent);border:1px solid var(--메모);background:var(--card);white-space:nowrap}
+  /* 20차: 일정·제출물 상자 · 모아보기 */
   .hr-box{margin:8px 3px 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px 4px}
   .hr-box h5{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:6px}
   .hr-box h5 span{flex:1}
@@ -568,7 +559,7 @@ window.HR = (function () {
   const KINDS = ['결석', '지각', '조퇴', '결과'];
   const WHYS = ['질병', '생리', '미인정', '출석인정', '체험학습', '기타'];
   const HCKEY = 'hrCache-v2', HPKEY = 'hrPending-v1';
-  const HXKEY = 'hrPendX-v1';                        // 19차: 못 보낸 기록·상벌점(·예전 상담 메모)
+  const HXKEY = 'hrPendX-v1';                        // 19차: 못 보낸 기록·상벌점
   try { localStorage.removeItem('hrTok-v1'); } catch (e) {}   // 33차: 상담 잠금 없앰 → 예전 잠금 입장권 지움
   try { localStorage.removeItem('hrCache-v1'); } catch (e) {}   // 18차 저장본엔 연락처가 있었음 → 지움
   // 34차 기록 버튼 한 줄: 행발(행발 탭) · 메모(메모 탭) · 상점 · 벌점(상벌점 메모 탭). [상담]은 위 두 칸 줄로 옮김
@@ -588,7 +579,6 @@ window.HR = (function () {
     gone: new Map(),  // 방금 지운 줄 → 지운 시각
     notes: [],        // 19차: 행발·메모 기록 (34차 탭 이름)
     pts: [],          // 19차: 상벌점 메모
-    csOut: [],        // 예전(32차까지) 휴대폰에 남은 못 보낸 상담 메모 — 마저 보내기만 함
     nf: 'all',        // 기록 목록 보기(25차: 모아보기 [기록]): all·행발·메모·pt (33차)
     jEdit: new Map(), // 25차: 앱에서 바꾼 조종례 전달 체크 (줄번호 → {v, t}) — 새로 받은 자료에 덮이지 않게
     jHalf: '',        // 25차: 마지막으로 그린 때가 오전(조례)인지 오후(종례)인지
@@ -611,7 +601,7 @@ window.HR = (function () {
   const lab = r => `${r.kind} ${r.why}${r.per ? ' ' + r.per : ''}`;          // 예: 지각 질병 ~3교시
   const owe = r => r.need && !r.got;                                          // 증빙 안 냄
   const unsavedAtt = () => H.att.filter(r => !r.row && r.failed);
-  const unsavedX = () => H.notes.concat(H.pts, H.csOut).filter(r => !r.row && r.failed);
+  const unsavedX = () => H.notes.concat(H.pts).filter(r => !r.row && r.failed);
   const unsaved = () => unsavedAtt().concat(unsavedX());
   const byKX = k => H.notes.find(r => r.k === k) || H.pts.find(r => r.k === k);
   const toNote = a => ({ k: ++K, q: 'note', tab: TABN(a[0]), row: a[1], date: a[2], id: String(a[3]), name: a[4], kind: a[5], text: a[6] || '' });
@@ -741,19 +731,18 @@ window.HR = (function () {
     let xs = [];
     try { xs = JSON.parse(localStorage.getItem(HXKEY) || '[]'); } catch (e) {}
     xs.forEach(p => {
-      if (!p || !p.uid) return;
-      const field = p.q === 'note' ? 'notes' : p.q === 'pt' ? 'pts' : 'csOut';
+      if (!p || !p.uid || (p.q !== 'note' && p.q !== 'pt')) return;   // 34차: 예전 상담 메모(cs)는 버림
+      const field = p.q === 'note' ? 'notes' : 'pts';
       if (p.tab) p.tab = TABN(p.tab);
       if (!H[field].some(r => r.uid === p.uid)) H[field].push(Object.assign({ k: ++K, row: null, failed: true }, p));
     });
   }
   // 19차: 기록·상벌점·상담 보내기 (출결과 같은 방식: 실패하면 휴대폰에 보관했다가 다시 보냄)
-  const QFN = { note: 'addNote', pt: 'addPoint', cs: 'addCounsel' };
+  const QFN = { note: 'addNote', pt: 'addPoint' };
   const payloadX = r => r.q === 'note' ? { q: r.q, uid: r.uid, tab: r.tab, date: r.date, id: r.id, name: r.name, kind: r.kind, text: r.text }
-    : r.q === 'pt' ? { q: r.q, uid: r.uid, date: r.date, id: r.id, name: r.name, pm: r.pm, why: r.why }
-    : { q: r.q, uid: r.uid, date: r.date, id: r.id, name: r.name, who: r.who, text: r.text };
+    : { q: r.q, uid: r.uid, date: r.date, id: r.id, name: r.name, pm: r.pm, why: r.why };
   function persistX() {
-    try { localStorage.setItem(HXKEY, JSON.stringify(H.notes.concat(H.pts, H.csOut).filter(r => !r.row && !r.dead).map(payloadX))); } catch (e) {}
+    try { localStorage.setItem(HXKEY, JSON.stringify(H.notes.concat(H.pts).filter(r => !r.row && !r.dead).map(payloadX))); } catch (e) {}
     saveCache();
   }
   function sendX(r) {
@@ -761,12 +750,8 @@ window.HR = (function () {
     persistX();
     r.job = run(QFN[r.q], payloadX(r)).then(res => {
       r.row = res.row; r.date = res.date; r.savedAt = Date.now(); r.sending = false;
-      if (r.q === 'cs') {                              // 예전 상담 메모는 보낸 뒤 보관함에서 빼기만
-        H.csOut = H.csOut.filter(x => x !== r);
-      } else {
-        const f = r.q === 'note' ? 'notes' : 'pts';
-        H[f] = H[f].filter(x => x === r || !x.row || nkey(x) !== nkey(r));
-      }
+      const f = r.q === 'note' ? 'notes' : 'pts';
+      H[f] = H[f].filter(x => x === r || !x.row || nkey(x) !== nkey(r));
       persistX(); renderPend();
       return res;
     }, e => {
