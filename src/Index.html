@@ -81,6 +81,13 @@
   .bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom)}
   .bot .bar{padding:6px 3px 4px}
+  /* 42차(사용자 선택): 방을 바꾸면 위(.top)·아래(.bot) 틀 바탕이 방 색으로 물듦 — 밝은 화면 18%, 어두운 화면 25%.
+     가운데 사진·목록 바탕은 그대로. 고른 방 버튼·탭은 진한 방 색 채우기 그대로 */
+  html{--틀진하기:18%}
+  @media (prefers-color-scheme: dark){ html{--틀진하기:25%} }
+  html[data-room="class"]{--틀색:color-mix(in srgb,var(--발표) var(--틀진하기),var(--bg))}
+  html[data-room="hr"]{--틀색:color-mix(in srgb,var(--메모) var(--틀진하기),var(--bg))}
+  .top,.bot{background:var(--틀색,var(--bg))}
   body{padding-bottom:var(--botH,100px)}
   html.kb .bot{display:none}          /* 화면 속 입력칸에 글을 쓰는 동안은 키보드 위로 따라 올라오지 않게 숨김 */
   html.kb body{padding-bottom:0}
@@ -425,7 +432,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '41차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '42차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
