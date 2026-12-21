@@ -76,10 +76,21 @@
   /* 맨 위 탭 */
   .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
   .tabs{display:flex}
-  .tabs button{flex:1;padding:9px 0 10px;font-weight:600;color:var(--sub);border-bottom:3px solid transparent}   /* 29차: 사이트 때 얇게 줄였던 높이(약 33px) → 약 42px */
-  .tabs button.on{color:var(--ink);border-bottom-color:var(--accent)}
-  #roomClass .tabs button.on{border-bottom-color:var(--발표)}
-  #roomHr .tabs button.on{border-bottom-color:var(--메모)}
+  /* 40차: 탭 줄·버튼 줄을 화면 아래(.bot)로 옮김 → 엄지로 누르기 편하게. 맨 아래가 탭, 그 위가 교시·반·↻ 줄.
+     선택 표시(색 띠)는 탭 위쪽에(사용자 선택 '윗선'). 위(.top)에는 [T'PLAN | 수업 | 우리반]만 남음 */
+  .bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);
+    padding-bottom:env(safe-area-inset-bottom)}
+  .bot .bar{padding:6px 3px 4px}
+  body{padding-bottom:var(--botH,100px)}
+  html.kb .bot{display:none}          /* 화면 속 입력칸에 글을 쓰는 동안은 키보드 위로 따라 올라오지 않게 숨김 */
+  html.kb body{padding-bottom:0}
+  .tabs button{flex:1;padding:10px 0 9px;font-weight:600;color:var(--sub);border-top:3px solid transparent}   /* 29차: 약 42px */
+  .tabs button.on{color:var(--ink);border-top-color:var(--accent)}
+  #roomClass .tabs button.on{border-top-color:var(--발표)}
+  #roomHr .tabs button.on{border-top-color:var(--메모)}
+  /* 40차: 맨 위 왼쪽 앱 이름표. 누르면 노션 '오늘과 내일'(안드로이드는 노션 앱) */
+  .brand{flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;letter-spacing:.3px}
+  .brand img{width:26px;height:26px;border-radius:7px}
   .bar{display:flex;gap:8px;padding:8px 3px;align-items:center}
   .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-weight:600;white-space:nowrap}
   .chip small{font-weight:400;color:var(--sub);margin-left:4px}
@@ -100,7 +111,7 @@
   /* 휴대폰은 한 줄에 3명(얼굴이 잘 보이게), 넓은 화면은 5~6명 */
   /* 사진 사이 간격은 좁게, 좌우 여백 0.
      28차: 아래 여백 80px(구글 사이트 상자가 화면보다 길던 때용) → 24px */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px calc(24px + env(safe-area-inset-bottom))}   /* 29차: 좌우 0 → 3px (위 버튼 줄과 맞춤) */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px 12px}   /* 29차: 좌우 0 → 3px (위 버튼 줄과 맞춤) */
   @media (min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
   @media (min-width:900px){.grid{grid-template-columns:repeat(6,1fr)}}
   .st{position:relative;background:var(--card);border-radius:8px;padding:2px 2px 5px;text-align:center;border:1px solid var(--line)}
@@ -159,7 +170,7 @@
   /* 저장 알림 */
   /* 29차: 알림은 화면 바닥에서 16px 위 (안드로이드 앱의 보통 자리, 엄지가 가장 쉽게 닿음).
      (13차~28차엔 구글 사이트 상자가 화면보다 길어 바닥이 잘려서, 사진 둘째 줄 아래 높이를 계산해 띄웠음) */
-  .toast{position:fixed;left:10px;right:10px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:30;background:#22262b;color:#fff;
+  .toast{position:fixed;left:10px;right:10px;bottom:calc(var(--botH,100px) + 8px);z-index:30;background:#22262b;color:#fff;
     border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
   /* 알림 글자 부분은 눌러도 아래 사진이 눌림(알림이 떠 있어도 다음 학생 바로 기록 가능). 버튼만 알림이 받음 */
   .toast.show{opacity:1}
@@ -268,19 +279,16 @@
 
 <div id="roomClass">
 <div class="top">
-  <div class="rooms"><button data-room="class" class="on" onclick="setRoom('class')">수업</button><button data-room="hr" onclick="setRoom('hr')">우리반</button></div>
-  <div class="tabs">
-    <button id="tabRec" class="on" onclick="showView('rec')">수업 기록</button>
-    <button id="tabDay" onclick="showView('day')">날짜별</button>
-    <button id="tabStu" onclick="showView('stu')">학생별</button>
-  </div>
+  <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" class="on" onclick="setRoom('class')">수업</button><button data-room="hr" onclick="setRoom('hr')">우리반</button></div>
+  <div class="lesson" id="lessonLine" style="display:none"></div>
+</div>
+<div class="bot">
   <div class="bar" id="barRec">
     <button class="chip" id="periodChip" onclick="openPicker()"></button>
     <button class="chip grow" id="classChip" onclick="openPicker()" style="text-align:left"></button>
     <button class="chip" id="attChip" onclick="tapAttend()" style="display:none"></button>
     <button class="icon" onclick="reloadAll()" title="새로고침" aria-label="새로고침">↻</button>
   </div>
-  <div class="lesson" id="lessonLine" style="display:none"></div>
   <div class="bar" id="barStu" style="display:none">
     <button class="chip grow" id="stuClassChip" onclick="openPicker()" style="text-align:left"></button>
     <div class="seg">
@@ -296,6 +304,11 @@
       <button id="fAll" onclick="setFilter('all')">전체</button>
       <button id="fAtt" class="on" onclick="setFilter('att')">결과만</button>
     </div>
+  </div>
+  <div class="tabs">
+    <button id="tabStu" onclick="showView('stu')">학생별</button>
+    <button id="tabDay" onclick="showView('day')">날짜별</button>
+    <button id="tabRec" class="on" onclick="showView('rec')">수업 기록</button>
   </div>
 </div>
 
@@ -494,14 +507,9 @@
 </style>
 
 <div class="top">
-  <div class="rooms"><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
-  <div class="tabs">
-    <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
-    <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
-    <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
-    <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
-    <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
-  </div>
+  <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
+</div>
+<div class="bot">
   <div class="bar" id="hrBarToday">
     <div class="chip grow" id="hrTitle">우리반</div>
     <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
@@ -543,6 +551,13 @@
     <button class="icon" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)" aria-label="학생 골라 기록">＋</button>
     <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
   </div>
+  <div class="tabs">
+    <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
+    <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
+    <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
+    <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
+    <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
+  </div>
 </div>
 <div id="hrSync" class="sync" style="display:none"></div>
 <div id="hrPend"></div>
@@ -551,7 +566,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '39차';
+  const HR_UI = '40차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -2054,7 +2069,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '39차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '40차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
@@ -2965,6 +2980,32 @@ function setRoom(r) {
   if (r === 'hr') window.HR.show();
   else if (S.data) { renderHeader(); rerender(); }
 }
+// 40차: 아래 버튼 묶음(.bot) 높이만큼 화면 아래 여백(--botH)을 둠 → 마지막 사진·목록이 버튼에 가려지지 않게.
+//   방을 바꾸거나 탭마다 버튼 줄이 바뀌어 높이가 달라지면 다시 잼.
+function fitBot() {
+  let h = 0;
+  document.querySelectorAll('.bot').forEach(b => { h = Math.max(h, b.offsetHeight); });
+  if (h) document.documentElement.style.setProperty('--botH', h + 'px');
+}
+if (window.ResizeObserver) { const ro = new ResizeObserver(fitBot); document.querySelectorAll('.bot').forEach(b => ro.observe(b)); }
+window.addEventListener('resize', fitBot);
+// 화면 속 입력칸(아래 패널 밖)에 글을 쓰는 동안은 아래 버튼 묶음을 숨김(키보드 위로 따라 올라와 글을 가리지 않게)
+document.addEventListener('focusin', e => {
+  const t = e.target;
+  if (t && t.matches && t.matches('textarea, input:not([type=date]):not([type=checkbox]):not([type=radio])') && !t.closest('.bot'))
+    document.documentElement.classList.add('kb');
+});
+document.addEventListener('focusout', () => setTimeout(() => {
+  const a = document.activeElement;
+  if (!a || !a.matches || !a.matches('textarea, input')) { document.documentElement.classList.remove('kb'); fitBot(); }
+}, 50));
+// 40차: 맨 위 [T'PLAN] = 노션 '오늘과 내일'. 안드로이드는 노션 앱으로 바로(없으면 웹 노션)
+(function () {
+  const SL = String.fromCharCode(47), u = 'https:' + SL + SL + 'www.notion.so' + SL + '3cb35071566180248363f2a364f79067';
+  if (!/Android/i.test(navigator.userAgent)) return;
+  const it = 'intent:' + SL + SL + u.slice(8) + '#Intent;scheme=https;package=notion.id;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
+  document.querySelectorAll('a.brand').forEach(a => { a.href = it; a.removeAttribute('target'); });
+})();
 // 우리반 화면(Homeroom)이 이 코드보다 뒤에 붙어 있으면 아직 준비 전 → 우선 수업 방을 보여 주고,
 // Homeroom 코드가 끝에서 setRoom('hr')로 우리반 방을 열어 줌(WANT_HR 표시)
 if (ROOM === 'hr' && !window.HR) { window.WANT_HR = true; setRoom('class'); } else setRoom(ROOM);

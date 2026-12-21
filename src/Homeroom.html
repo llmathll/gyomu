@@ -186,14 +186,9 @@
 </style>
 
 <div class="top">
-  <div class="rooms"><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
-  <div class="tabs">
-    <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
-    <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
-    <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
-    <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
-    <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
-  </div>
+  <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
+</div>
+<div class="bot">
   <div class="bar" id="hrBarToday">
     <div class="chip grow" id="hrTitle">우리반</div>
     <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
@@ -235,6 +230,13 @@
     <button class="icon" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)" aria-label="학생 골라 기록">＋</button>
     <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
   </div>
+  <div class="tabs">
+    <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
+    <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
+    <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
+    <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
+    <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
+  </div>
 </div>
 <div id="hrSync" class="sync" style="display:none"></div>
 <div id="hrPend"></div>
@@ -243,7 +245,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '39차';
+  const HR_UI = '40차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
