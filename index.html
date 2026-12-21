@@ -14,8 +14,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="T'PLAN">
 <meta name="application-name" content="T'PLAN">
-<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1c1d20" media="(prefers-color-scheme: dark)">
+<!-- 휴대폰 맨 위 시계 줄 색. 47차부터 방을 바꾸면 위 틀 색으로 같이 바뀜(paintStatusBar) -->
+<meta name="theme-color" content="#d5dde0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#25323c" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <script>
   // 18차: 화면 코드에 오류가 나면 내용을 적어 두었다가 알림에 보여 줌(휴대폰에서도 원인을 볼 수 있게)
@@ -30,36 +31,44 @@
 <style>
   :root{
     color-scheme:light dark;
-    --bg0:#f6f5f2; --card0:#fff; --ink:#1f2328; --sub:#6b7280; --line:#e5e2dc; --accent:#3F6F8F;
-    --soft:#eceae5; --on:#fff; --phbg:#e9e6e0; --sheet0:#fff;
+    --bg0:#f6f5f2; --card0:#fff; --ink:#1f2328; --sub:#58606c; --line:#e5e2dc; --accent:#38647F;
+    --on:#fff; --phbg:#e9e6e0; --sheet0:#fff;
     /* 유형별 색 — 날짜별 화면과 학생 칸에서 같은 색을 씁니다 */
     /* 빨강 없이 두 색 계열(시안 C). --결과진함은 경고 글씨·띠용 */
-    --결과:#B5763A; --메모:#8C7B6B;     /* 윗줄: 갈색 계열 */
-    --발표:#3F6F8F; --칭찬:#5B8A86;     /* 아랫줄: 푸른 계열 */
+    --결과:#A9692E; --메모:#8C7B6B;     /* 윗줄: 갈색 계열 */
+    --발표:#3F6F8F; --칭찬:#4C7D79;     /* 아랫줄: 푸른 계열 */
     --결과진함:#7E4F22; --결과옅음:#F8F0E6; --결과테:#E6D2BA;
-    /* 23차: 방 색. 수업 방 = 푸른색(발표), 우리반 방 = 갈색(메모). --accent는 글씨용, --방색은 채우는 버튼용 */
-    --방색:var(--발표); --발표테:#BCD0DE;
-    --발표글:#3F6F8F; --칭찬글:#4E7D79;   /* 46차: 테두리 버튼 글씨용(어두운 모드에선 밝게) */
+    /* 47차: 방 색. 수업 방 = 푸른색(발표), 우리반 방 = 보라(--우리반, 사용자 선택. 23~46차는 갈색 --메모).
+       --accent는 글씨용, --방색은 채우는 버튼용. --메모는 이제 기록 유형 '메모'에만 씀 */
+    --우리반:#6A5F95;
+    --방색:var(--발표);
+    --발표글:#38647F; --칭찬글:#41706C; --메모글:#75654F;   /* 유형 이름을 글씨로 쓸 때(어두운 모드에선 밝게) */
   }
-  html[data-room="hr"]{--accent:#6E5E50; --방색:var(--메모)}
+  html[data-room="hr"]{--accent:#5D5288; --방색:var(--우리반)}
   /* 어두운 모드(휴대폰·브라우저 설정이 어두울 때). 유형 4색은 밝은 모드와 똑같이 씀 */
   @media (prefers-color-scheme: dark){
     :root{
-      --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
-      --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
-      --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
-      --발표글:#86AECB; --칭찬글:#8DBDB8;
+      --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#aeb2b8; --line:#3b3e44; --accent:#86AECB;
+      --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
+      --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731;
+      --발표글:#86AECB; --칭찬글:#8DBDB8; --메모글:#C4B19E;
     }
-    html[data-room="hr"]{--accent:#C4B19E}
+    html[data-room="hr"]{--accent:#B9AEDC}
   }
   /* 43차(사용자 "바로 작업해"): 가운데 바탕·카드·학생 창도 방 색을 살짝 섞음 — 바탕 5%, 카드 8%, 아래 창 10%.
      사진과 결과·메모·발표·칭찬 버튼 색은 그대로(뜻을 구분하는 색이라 바탕은 10%를 넘기지 않음) */
-  :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--발표)}
-  html[data-room="hr"]{--방틀:var(--메모)}
+  :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--방색)}
   html[data-room]{
     --bg:color-mix(in srgb,var(--방틀) 5%,var(--bg0));
     --card:color-mix(in srgb,var(--방틀) 8%,var(--card0));
     --sheet:color-mix(in srgb,var(--방틀) 10%,var(--sheet0));
+  }
+  /* 47차: 버튼은 세 단계만 — ① 채움(--방색, 그 화면의 주된 일) ② 옅은 채움(--옅은 바탕 + --accent 글씨, 거드는 일) ③ 회색 채움(--누름, 고르는 칸)
+     테두리는 거의 쓰지 않고, 모서리는 모두 둥근 네모. 주황갈색(--결과)은 '결과·챙길 것'에만 */
+  html{--누름:color-mix(in srgb,var(--ink) 7%,transparent); --옅은:color-mix(in srgb,var(--방색) 13%,var(--card)); --선:color-mix(in srgb,var(--ink) 10%,transparent)}
+  @media (prefers-color-scheme: dark){
+    html{--누름:color-mix(in srgb,var(--ink) 9%,transparent); --옅은:color-mix(in srgb,var(--방색) 34%,var(--card))}
+    html[data-room]{--on:color-mix(in srgb,var(--방틀) 34%,#565a63)}
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* 바탕색은 html 한 곳에만 칠함. body에도 칠하면 삼성 인터넷 어두운 모드가 둘을 서로 다른 색으로 바꿔서,
@@ -75,23 +84,16 @@
   html,body,.sheet{overscroll-behavior:contain}
   html::-webkit-scrollbar,body::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
 
-  /* 18차: 맨 위 방 전환 줄 [수업][우리반]. 고른 방은 바탕을 한 단계 밝게
-     28차: 전체 화면 앱이 되어 세로 공간이 넉넉해짐 → 30px에서 38px로(손가락으로 누르기 편한 크기) */
-  .rooms{display:flex;gap:4px;padding:5px 3px 3px}
-  .rooms button{flex:1;height:38px;border-radius:9px;font-size:15px;font-weight:700;color:var(--sub)}
-  .rooms button.on{background:var(--soft);color:var(--ink)}
-  /* 22차: 고른 방은 대표색으로 (수업=푸른 청록, 우리반=갈색), 아래 탭 밑줄도 같은 색 */
-  .rooms button.on[data-room="class"]{background:var(--발표);color:#fff}
-  .rooms button.on[data-room="hr"]{background:var(--메모);color:#fff}
+  /* 맨 위 방 전환 줄 [T'PLAN | 수업 | 우리반]. 고른 방은 방 색으로 채움 (28차: 손가락으로 누르기 편한 38px) */
+  .rooms{display:flex;gap:4px;padding:6px 8px 2px}
+  .rooms button{flex:1;height:38px;border-radius:10px;font-size:15px;font-weight:700;color:var(--sub)}
+  .rooms button.on{background:var(--방색);color:#fff}
 
-  /* 맨 위 탭 */
-  .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
-  .tabs{display:flex}
-  /* 40차: 탭 줄·버튼 줄을 화면 아래(.bot)로 옮김 → 엄지로 누르기 편하게. 맨 아래가 탭, 그 위가 교시·반·↻ 줄.
-     선택 표시는 41차부터 색 채우기. 위(.top)에는 [T'PLAN | 수업 | 우리반]만 남음 */
-  .bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);
+  /* 47차 화면 틀: 위(.top) = '지금 보고 있는 것'(방 줄 + 제목 줄 .bar), 아래(.bot) = '갈 곳'(탭 + 맨 오른쪽 ↻).
+     40~46차에는 .bar가 아래 탭 위에 있었는데, 위 수업 한 줄과 내용이 겹쳐 하나로 합침(사용자 제안) */
+  .top{position:sticky;top:0;z-index:10;background:var(--bg);box-shadow:0 1px 0 var(--line)}
+  .bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);box-shadow:0 -1px 0 var(--line);
     padding-bottom:env(safe-area-inset-bottom)}
-  .bot .bar{padding:6px 3px 4px}
   /* 42차(사용자 선택): 방을 바꾸면 위(.top)·아래(.bot) 틀 바탕이 방 색으로 물듦 — 밝은 화면 18%, 어두운 화면 25%.
      가운데 사진·목록 바탕은 그대로. 고른 방 버튼·탭은 진한 방 색 채우기 그대로 */
   html{--틀진하기:18%}
@@ -101,51 +103,61 @@
   body{padding-bottom:var(--botH,100px)}
   html.kb .bot{display:none}          /* 화면 속 입력칸에 글을 쓰는 동안은 키보드 위로 따라 올라오지 않게 숨김 */
   html.kb body{padding-bottom:0}
-  /* 41차(사용자 선택 '채움색'): 선 대신 고른 탭을 방 색으로 채움 — 위 [수업|우리반] 버튼과 같은 모양(높이 40px, 둥근 모서리) */
-  .tabs{gap:4px;padding:4px 3px 6px}
-  .tabs button{flex:1;height:40px;padding:0;border-radius:9px;font-weight:600;color:var(--sub);white-space:nowrap}
-  .tabs button.on{color:#fff;background:var(--accent)}
-  #roomClass .tabs button.on{background:var(--발표)}
-  #roomHr .tabs button.on{background:var(--메모)}
+  /* 41차(사용자 선택 '채움색'): 고른 탭을 방 색으로 채움 — 위 [수업|우리반] 버튼과 같은 모양 */
+  .tabs{display:flex;gap:3px;padding:5px 6px 6px}
+  .tabs button{flex:1 1 auto;height:40px;padding:0 2px;border-radius:10px;font-weight:600;color:var(--sub);white-space:nowrap}
+  #roomClass .tabs button:not(.re){flex:1 1 0}
+  .tabs button.on{color:#fff;background:var(--방색)}
+  /* 47차: ↻ 새로고침은 모든 화면에서 맨 아래 줄 오른쪽 끝(사용자 제안). 탭이 아니라는 표시로 가는 선 하나 */
+  .tabs .re{flex:0 0 42px;padding:0;margin-left:5px;position:relative;font-size:21px;font-weight:400;line-height:1}
+  .tabs .re::before{content:"";position:absolute;left:-5px;top:11px;bottom:11px;width:1px;background:color-mix(in srgb,var(--ink) 18%,transparent)}
+  .tabs .re span{display:inline-block}
+  .tabs .re.busy span{animation:re-spin .9s linear infinite}
+  @keyframes re-spin{to{transform:rotate(360deg)}}
   /* 40차: 맨 위 왼쪽 앱 이름표. 누르면 노션 '오늘과 내일'(안드로이드는 노션 앱) */
-  .brand{flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;letter-spacing:.3px}
+  .brand{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 0 0;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;letter-spacing:.3px}
   .brand img{width:26px;height:26px;border-radius:7px}
-  .bar{display:flex;gap:8px;padding:8px 3px;align-items:center}
-  .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-weight:600;white-space:nowrap}
-  .chip small{font-weight:400;color:var(--sub);margin-left:4px}
+  /* 47차: 제목 줄(.bar) = 왼쪽 큰 제목 + 작은 설명(.ttl), 오른쪽 그 화면의 버튼 하나. 모든 탭이 같은 높이(46px) */
+  .bar{display:flex;gap:8px;min-height:46px;padding:2px 8px 6px;align-items:center}
+  .ttl{flex:1;min-width:0;text-align:left;padding:0 2px;line-height:1.25}
+  .ttl b{display:block;font-size:17px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ttl b i{font-style:normal;font-size:12px;font-weight:600;color:var(--sub);margin-left:4px}
+  .ttl span{display:flex;font-size:13px;color:var(--sub);margin-top:1px;white-space:nowrap}
+  .ttl span u{text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis}   /* 긴 수업 제목은 여기서 …로 잘리고, 뒤의 인원은 늘 보임 */
+  .ttl span em{font-style:normal;font-weight:700;color:var(--accent);margin:0 3px}
   .grow{flex:1}
-  .lesson{padding:3px 6px 6px;font-size:14px;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lesson.none{color:var(--sub);font-weight:400}
-  .icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:17px}
-  /* 수업 기록 화면 위 줄: '교시'·'반' 타원과 새로고침 원을 같은 높이(38px)로. ↻ 글씨 크기는 그대로 */
-  #barRec .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden}
-  #barRec .icon{width:38px;height:38px;font-size:21px;line-height:1}
-  /* 출결 확인 버튼(14차): 확인 전은 테두리만, 확인되면 채움. 23차: 갈색 → 수업 방 색(푸른색) */
-  #barRec #attChip{flex:none;font-size:14px;padding:0 10px;color:var(--accent);border-color:var(--발표테)}
-  #barRec #attChip.done{background:var(--발표);border-color:var(--발표);color:#fff}
-  #barRec #attChip.ask{background:var(--card);color:var(--accent);border-color:var(--발표)}
-  #barRec .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
+  .bar .chip,.bar .icon{height:38px;border:0;border-radius:10px;background:color-mix(in srgb,var(--card) 80%,transparent)}
+  .bar .chip{font-weight:600;white-space:nowrap}
+  .bar .icon{width:38px;flex:none;font-size:30px;line-height:1;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
+  .bar .act{flex:none;height:38px;padding:0 13px;border-radius:10px;font-size:14.5px;font-weight:700;background:var(--옅은);color:var(--accent);white-space:nowrap}
+  .bar .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap}
+  .bar .seg{flex:none;height:38px;align-items:stretch}
+  .bar .seg button{padding:0 9px}
+  /* 출결 확인 버튼: 47차부터 확인 전 = 채움(할 일이라 눈에 띄게), 확인 뒤 = 조용한 글자 '출결 ✓' (14~46차는 반대였음) */
+  #attChip{background:var(--방색);color:#fff}
+  #attChip.done{background:transparent;color:var(--accent);padding:0 6px}
+  #attChip.ask{background:var(--옅은);color:var(--accent);padding:0 13px}
 
   /* 학생 격자 */
   /* 휴대폰은 한 줄에 3명(얼굴이 잘 보이게), 넓은 화면은 5~6명 */
   /* 사진 사이 간격은 좁게, 좌우 여백 0.
      28차: 아래 여백 80px(구글 사이트 상자가 화면보다 길던 때용) → 24px */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px 12px}   /* 29차: 좌우 0 → 3px (위 버튼 줄과 맞춤) */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:5px 3px 12px}
   @media (min-width:600px){.grid{grid-template-columns:repeat(5,1fr)}}
   @media (min-width:900px){.grid{grid-template-columns:repeat(6,1fr)}}
-  .st{position:relative;background:var(--card);border-radius:8px;padding:2px 2px 5px;text-align:center;border:1px solid var(--line)}
+  .st{position:relative;background:var(--card);border-radius:10px;padding:3px 3px 5px;text-align:center}
   .st:active{transform:scale(.97)}
-  .ph{width:100%;aspect-ratio:3/4;border-radius:6px;background:var(--phbg) center/cover no-repeat}
+  .ph{width:100%;aspect-ratio:3/4;border-radius:8px;background:var(--phbg) center/cover no-repeat}
   .st .nm{font-size:15px;margin-top:4px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .st .nm small{font-size:12px;font-weight:600;color:var(--sub);margin-right:3px}
   .st.out .ph{filter:grayscale(1) opacity(.45)}
-  .flag{position:absolute;top:4px;left:4px;right:4px;color:#fff;font-size:12px;font-weight:700;border-radius:5px;padding:2px 0}
-  .dots{position:absolute;top:4px;right:4px;display:flex;flex-direction:column;gap:3px}
+  .flag{position:absolute;top:5px;left:5px;right:5px;color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:2px 0}
+  .dots{position:absolute;top:5px;right:5px;display:flex;flex-direction:column;gap:3px}
   .dot{min-width:20px;height:20px;border-radius:10px;color:#fff;font-size:11px;font-weight:700;line-height:20px;padding:0 4px}
 
   /* 아래에서 올라오는 패널 */
   .dim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:none}
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:16px 16px 0 0;
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--card);border-radius:20px 20px 0 0;
     padding:14px 14px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;   /* 28차: 64→20px (사이트 ⓘ·잘림 대비용 여백 정리) */
     transform:translateY(105%);transition:transform .18s ease-out}
   .sheet.open{transform:none}
@@ -172,8 +184,8 @@
   /* 오늘 기록 칩 = 버튼 두 개(내용 | ✕). 위 유형 버튼과 같은 '버튼'이라 어두운 모드에서도 같은 색으로 보임 */
   .tag{display:inline-flex;align-items:stretch}
   .tag button{color:#fff;font-size:13px;font-weight:600;min-height:36px}
-  .tag .tb{border-radius:18px 0 0 18px;padding:0 8px 0 12px;text-align:left}
-  .tag .x{border-radius:0 18px 18px 0;min-width:40px;padding:0 10px;border-left:1px solid rgba(255,255,255,.35)}
+  .tag .tb{border-radius:10px 0 0 10px;padding:0 8px 0 12px;text-align:left}
+  .tag .x{border-radius:0 10px 10px 0;min-width:40px;padding:0 10px;border-left:1px solid rgba(255,255,255,.35)}
   .tag .x.ask{background:#fff !important;color:#7E4F22}
   .cnt{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
   .cnt span b{font-size:15px}
@@ -183,28 +195,32 @@
   .pick button.on{color:var(--accent);font-weight:700}
   .pick h4{margin:14px 0 4px;color:var(--sub);font-size:13px}
   .periods{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
-  .periods button{padding:12px 0;border:1px solid var(--line);border-radius:10px}
-  .periods button.on{background:var(--방색);color:#fff;border-color:var(--방색)}   /* 23차: 초록 → 방 색 */
+  .pick .periods button{padding:12px 0;border:0;border-radius:10px;text-align:center;background:var(--누름)}   /* 47차: 글자 가운데(.pick button의 왼쪽 맞춤이 먹던 것) */
+  .pick .periods button.on{background:var(--방색);color:#fff}
 
   /* 저장 알림 */
   /* 29차: 알림은 화면 바닥에서 16px 위 (안드로이드 앱의 보통 자리, 엄지가 가장 쉽게 닿음).
      (13차~28차엔 구글 사이트 상자가 화면보다 길어 바닥이 잘려서, 사진 둘째 줄 아래 높이를 계산해 띄웠음) */
-  .toast{position:fixed;left:10px;right:10px;bottom:calc(var(--botH,100px) + 8px);z-index:30;background:#22262b;color:#fff;
+  .toast{position:fixed;left:10px;right:10px;bottom:calc(var(--botH,100px) + 8px);z-index:30;background:#2b2f36;color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.28);
     border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .15s}
   /* 알림 글자 부분은 눌러도 아래 사진이 눌림(알림이 떠 있어도 다음 학생 바로 기록 가능). 버튼만 알림이 받음 */
   .toast.show{opacity:1}
   .toast.show button{pointer-events:auto}
   .toast .grow{font-size:14px}
-  .toast button{color:#9fe0c8;font-weight:700;padding:10px 10px;min-height:40px}
+  .toast button{color:#A9CBE2;font-weight:700;padding:10px 10px;min-height:40px}
+
+  html[data-room="hr"] .toast button{color:#CBC2EA}
+  @media (prefers-color-scheme: dark){ .toast{background:#4a4f58} }   /* 어두운 화면에서 뒤 바탕과 구별되게 */
 
   /* 내용 입력 창 */
   textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
+  :is(textarea,input:not([type=checkbox])):focus{outline:2px solid var(--accent);outline-offset:-1px}
   .row2{display:flex;gap:8px;margin-top:10px}
-  .btn{flex:1;padding:13px 0;border-radius:10px;font-weight:700;background:var(--soft)}
-  .btn.pri{background:var(--방색);color:#fff}   /* 23차: 초록 → 방 색(수업 푸른색, 우리반 갈색) */
+  .btn{flex:1;padding:13px 0;border-radius:10px;font-weight:700;background:var(--누름)}
+  .btn.pri{background:var(--방색);color:#fff}
 
   /* 날짜별 화면 */
-  .lessons{margin:8px 3px 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px}
+  .lessons{margin:8px 8px 0;background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px}
   .lessons h5{margin:0 0 4px;font-size:12px;color:var(--sub)}
   .lessons div{padding:3px 0}
   .lessons .src{font-size:11px;color:var(--sub);font-weight:400}
@@ -213,23 +229,23 @@
   .lessons .chk.old{color:var(--결과진함);font-weight:600}
   /* 15차 학생별 화면: 한 줄에 학생 한 명 (작은 사진 | 번호 이름 | 발표·칭찬·메모 횟수) */
   #viewStu{padding-bottom:24px}
-  .stuSum{margin:8px 4px 6px;font-size:13px;color:var(--sub)}
-  .stuSum b{color:var(--accent);font-size:15px}   /* 28차: 발표 0회 띠와 같은 푸른 계열로 통일 (전엔 갈색·주황) */
-  .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);
-    margin:0 0 5px;border-radius:10px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-left:4px solid var(--line)}
+  /* 47차: 횟수는 발표·칭찬·메모 세 칸으로 줄을 맞추고 0은 흐린 점 → 기록 있는 학생만 눈에 들어옴. 줄 사이 틈 없이 한 덩어리 목록 */
+  .colh{display:flex;margin:8px 18px 4px 12px;font-size:12px;font-weight:600;color:var(--sub)}
+  .colh span{flex:1}
+  .colh u,.srow .cs u{width:38px;text-align:center;text-decoration:none}
+  .list{margin:8px 8px 0;border-radius:12px;overflow:hidden}
+  .colh + .list{margin-top:0}
+  .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);padding:7px 10px}
   .list > .srow:nth-child(even){background:color-mix(in srgb,var(--ink) 6%,var(--card))}   /* 45차: 줄 순서로 번갈아 살짝 밝게(사용자 요청) */
-  .srow.zero{border-left-color:var(--발표)}        /* 발표 0회: 왼쪽 띠 = [수업] 버튼 바탕색 (28차, 전엔 갈색) */
-  .srow .ph{width:38px;flex:none;border-radius:5px}
+  .srow.zero{box-shadow:inset 3px 0 0 var(--방색)}        /* 왼쪽 띠: 수업 = 발표 0회(방 색, 28차). 우리반은 Homeroom에서 주황갈색(증빙 안 냄) */
+  .srow .ph{width:38px;flex:none;border-radius:6px}
   .srow .nm2{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .srow .nm2 small{font-size:12px;color:var(--sub);margin-right:4px}
   .srow .cs{flex:none;font-size:13px;color:var(--sub);white-space:nowrap}
-  .srow .cs b{font-size:15px;color:var(--ink);margin-left:2px}
-  .srow .cs b.z{color:var(--accent)}
-  #viewStu .list{margin:0 3px}
-  #barStu .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
-  #barStu .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
-  #barStu .seg{flex:none;height:38px;align-items:stretch}
-  #barStu .seg button{padding:0 9px}
+  .srow .cs.n3{display:flex}
+  .srow .cs u{font-size:15px;font-weight:700;color:var(--ink)}
+  .srow .cs u.p{color:var(--accent)}
+  .srow .cs u.z{color:color-mix(in srgb,var(--sub) 55%,transparent)}
   /* 학생 전체 기록 패널 */
   .dhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
   .dhead .ph{width:56px;flex:none;border-radius:6px}
@@ -239,20 +255,20 @@
   .drow i{color:var(--sub)}
   .ver{font-size:12px;color:var(--sub);padding:16px 6px 4px}
   .ver.old{color:var(--결과진함);font-weight:600}
-  .warn{margin:8px 3px 0;background:var(--결과옅음);border:1px solid var(--결과테);color:var(--결과진함);border-radius:10px;padding:10px 12px;font-size:14px}
+  .warn{margin:8px 8px 0;background:var(--결과옅음);color:var(--결과진함);border-radius:12px;padding:10px 12px;font-size:14px}
   .warn button{color:var(--결과진함);text-decoration:underline;margin-right:8px;padding:6px 2px}
   .st .wait{position:absolute;bottom:30px;left:6px;right:6px;background:#7E4F22;color:#fff;font-size:11px;font-weight:700;border-radius:5px;padding:2px 0}
   #viewDay{padding-bottom:24px}
-  .grp{margin:12px 4px 4px;font-size:13px;color:var(--sub);font-weight:700}
-  /* 17차: 교시 묶음 제목 줄 오른쪽 '나이스 모두' 버튼 (출결 확인 버튼과 같은 갈색 계열) */
+  .grp{margin:12px 12px 5px;font-size:13px;color:var(--sub);font-weight:700}
+  /* 17차: 교시 묶음 제목 줄 오른쪽 '나이스 모두' 버튼 */
+  .grp.has{margin-right:8px}
   .grp.has{display:flex;align-items:center;gap:8px}
   .grp.has span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .grp .nall{flex:none;height:34px;padding:0 12px;border-radius:17px;font-size:13px;font-weight:700;
-    background:var(--card);border:1px solid var(--발표테);color:var(--accent)}   /* 23차: 갈색 → 푸른색 */
-  .grp .nall.done{background:var(--발표);border-color:var(--발표);color:#fff}
-  .grp .nall.ask{background:var(--card);border-color:var(--발표);color:var(--accent)}
-  .rec{display:flex;gap:10px;align-items:center;background:var(--card);margin:0 3px 6px;border-radius:10px;padding:7px 10px;border:1px solid var(--line)}
-  .rec .ph{width:38px;flex:none;border-radius:5px}
+  .grp .nall{flex:none;height:34px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:700;background:var(--옅은);color:var(--accent)}
+  .grp .nall.done{background:transparent;padding:0 4px}            /* 47차: 끝난 것은 조용한 글자로 */
+  .grp .nall.ask{background:var(--옅은);padding:0 12px}
+  .rec{display:flex;gap:10px;align-items:center;background:var(--card);margin:0 8px 6px;border-radius:12px;padding:8px 12px}
+  .rec .ph{width:38px;flex:none;border-radius:6px}
   .rec .tx{flex:1;min-width:0}
   .rec .tx div{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rec.chk{padding:9px 10px}
@@ -261,24 +277,17 @@
   .nice{display:flex;flex-direction:column;align-items:center;font-size:10px;color:var(--sub);gap:2px}
   .nice{min-width:44px;min-height:44px;justify-content:center}
   .nice input{width:26px;height:26px;accent-color:var(--accent)}
-  .seg{display:flex;background:var(--soft);border-radius:9px;padding:2px}
-  .seg button{padding:9px 10px;border-radius:7px;font-size:13px;white-space:nowrap}
+  .seg{display:flex;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:10px;padding:2px}
+  .seg button{padding:9px 10px;border-radius:8px;font-size:13px;white-space:nowrap}
   .seg button.on{background:var(--on);font-weight:700}
-  .sync{font-size:12px;color:var(--sub);padding:2px 6px 4px}
+  .sync{font-size:12px;color:var(--sub);padding:5px 12px 1px}
   .empty{text-align:center;color:var(--sub);padding:40px 0}
   .load{text-align:center;color:var(--sub);padding:60px 16px;word-break:break-all}
-  /* 날짜별 위 줄: ‹ 날짜 › 와 전체/결과만이 휴대폰 폭에 한 줄로 들어가게.
-     삼성 인터넷은 날짜 칸을 크게 그려서 줄이 화면보다 넓어졌음 → 날짜 칸이 남는 폭만 쓰도록(min-width:0) */
-  #barDay{gap:5px}
-  /* 원·날짜 타원·전체/결과만은 수업 기록 화면 위 줄처럼 모두 38px 높이, ‹ › 기호는 원에 맞게 크게 */
-  #barDay .icon{width:38px;height:38px;font-size:30px;line-height:1;font-weight:300;padding:0 0 4px;
-    display:flex;align-items:center;justify-content:center}
+  /* 날짜별 제목 줄: ‹ 날짜 › 와 전체/결과만이 휴대폰 폭에 한 줄로 들어가게 */
+  #barDay,#hrBarAtt,#hrBarSum{gap:5px}
   /* 46차: 크롬이 날짜 칸을 '12/22/2026'+달력 그림으로 그림 → 글자 '12/22(화)'만 보이고, 위에 투명한 날짜 칸을 겹쳐 누르면 달력이 뜸 */
-  #barDay .dayLbl{position:relative;flex:1 1 0;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-size:15px}
+  #barDay .dayLbl{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
   #barDay .dayLbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0}
-  #barDay input[type=date]{flex:1 1 0;min-width:0;width:0;height:38px;padding:0 8px;font-size:14px}
-  #barDay .seg{flex:none;height:38px;align-items:stretch}
-  #barDay .seg button{padding:0 8px}
   /* 혹시 무엇이 화면보다 넓어져도 앱 전체가 옆으로 밀리지 않게 (clip은 위 탭 고정(sticky)을 망가뜨리지 않음) */
   html,body{overflow-x:clip;max-width:100%}
   input[type=date]{font:inherit;border:1px solid var(--line);border-radius:20px;padding:6px 10px;background:var(--card);color:var(--ink)}
@@ -303,17 +312,12 @@
 <div id="roomClass">
 <div class="top">
   <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" class="on" onclick="setRoom('class')">수업</button><button data-room="hr" onclick="setRoom('hr')">우리반</button></div>
-  <div class="lesson" id="lessonLine" style="display:none"></div>
-</div>
-<div class="bot">
   <div class="bar" id="barRec">
-    <button class="chip" id="periodChip" onclick="openPicker()"></button>
-    <button class="chip grow" id="classChip" onclick="openPicker()" style="text-align:left"></button>
-    <button class="chip" id="attChip" onclick="tapAttend()" style="display:none"></button>
-    <button class="icon" onclick="reloadAll()" title="새로고침" aria-label="새로고침">↻</button>
+    <button class="ttl" id="recTitle" onclick="openPicker()"></button>
+    <button class="act" id="attChip" onclick="tapAttend()" style="display:none"></button>
   </div>
   <div class="bar" id="barStu" style="display:none">
-    <button class="chip grow" id="stuClassChip" onclick="openPicker()" style="text-align:left"></button>
+    <button class="ttl" id="stuTitle" onclick="openPicker()"></button>
     <div class="seg">
       <button id="sFew" class="on" onclick="setStuSort('few')">발표 적은 순</button>
       <button id="sNo" onclick="setStuSort('no')">번호순</button>
@@ -328,10 +332,13 @@
       <button id="fAtt" class="on" onclick="setFilter('att')">결과만</button>
     </div>
   </div>
+</div>
+<div class="bot">
   <div class="tabs">
     <button id="tabStu" onclick="showView('stu')">학생별</button>
     <button id="tabDay" onclick="showView('day')">날짜별</button>
     <button id="tabRec" class="on" onclick="showView('rec')">수업 기록</button>
+    <button class="re" onclick="reloadAll()" title="새로고침" aria-label="새로고침"><span>↻</span></button>
   </div>
 </div>
 
@@ -376,186 +383,148 @@
    예전 기록 탭 내용: 학생별은 학생 카드, 전체 목록은 모아보기 [기록], ＋(학생 골라 기록·다른 반 상벌점)는 학생 탭 위 줄로.
    오늘 탭의 [조종례] 노션 버튼은 없앰(사용자 결정: 앱에서 바로 보기).
   23차: 색 통일 — [조종례] 버튼, 끝난 것 표시([받음]·[넣음], 증빙 ✓, 증빙 제출·나이스 처리 켬, 제출물 낸 칸), 출결 입력 교시 고른 칸을 파랑 → 갈색(--메모).
+  47차(사용자 선택): 방 색 갈색 → 보라(--우리반 = --방색). 제목 줄은 위로, ↻는 맨 아래 줄 오른쪽 끝으로. 버튼은 채움/옅은 채움/회색 채움 세 단계(Index.html 설명 참고).
+   주황갈색(--결과)은 출결·미증빙·안 냄처럼 '챙길 것'에만 씀.
 -->
 <div id="roomHr" style="display:none">
 <style>
-  /* 우리반 방 전용 모양. 23차: 방 색은 갈색. 챙길 것 = 갈색(--결과) 테두리·채움, 끝난 것 = 회갈색(--메모) 채움. 푸른색은 상점 등 구분용만 */
-  #hrBarToday .chip, #hrBarStu .chip, #hrBarJjr .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
-  #hrBarToday .chip small, #hrBarStu .chip small, #hrBarJjr .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
-  #hrBarToday .icon, #hrBarAtt .icon, #hrBarStu .icon, #hrBarJjr .icon, #hrBarSum #hrSumPlus{width:38px;height:38px;font-size:21px;line-height:1}
-  #hrBarAtt{gap:5px}
-  #hrBarAtt .icon.arw{font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
-  #hrBarAtt .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700}
-  #hrBarAtt .seg{flex:none;height:38px;align-items:stretch}
-  #hrBarAtt .seg button{padding:0 8px}
+  /* 우리반 방 전용 모양. 47차: 방 색은 보라(--방색). 챙길 것 = 주황갈색(--결과), 끝난 것 = 방 색, 고르는 칸 = 회색 채움(--누름) */
   #hrView{padding-bottom:24px}
   /* 증빙 안 낸 학생 상자 */
-  .hr-owe{margin:6px 3px 2px;background:var(--결과옅음);border:1px solid var(--결과테);border-radius:10px;padding:3px 10px 2px}
-  .hr-owe h5{margin:0;font-size:12px;line-height:1.3;color:var(--결과진함)}
-  .hr-oweRow{display:flex;align-items:center;gap:8px;padding:1px 0;border-top:1px solid var(--결과테)}
+  .hr-owe{margin:7px 8px 0;background:var(--결과옅음);border-radius:12px;padding:6px 12px 3px}
+  .hr-owe h5{margin:0;font-size:13px;line-height:1.3;color:var(--결과진함)}
+  .hr-oweRow{display:flex;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--선)}
   .hr-oweRow:first-of-type{border-top:0}
-  .hr-oweRow .tx{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .hr-oweRow .tx{flex:1;min-width:0;min-height:32px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
   .hr-oweRow .tx small{color:var(--sub);margin-left:4px}
-  .hr-got{flex:none;height:26px;padding:0 12px;border-radius:13px;font-size:12px;font-weight:700;background:var(--메모);color:#fff}
+  .hr-got{flex:none;height:32px;padding:0 13px;border-radius:9px;font-size:13px;font-weight:700;background:var(--옅은);color:var(--accent)}
   /* 오늘 출결 줄 */
-  .hr-todayLine{margin:6px 4px 2px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .hr-chip{min-height:32px;padding:0 10px;border-radius:16px;font-size:13px;font-weight:600;color:#fff;background:var(--결과)}
-  .hr-chip.done{background:var(--메모)}
+  .hr-todayLine{margin:7px 8px 2px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .hr-chip{min-height:32px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;color:#fff;background:var(--결과)}
+  .hr-chip.done{background:var(--옅은);color:var(--accent)}
   /* 출결 입력 패널: 버튼 줄 */
   .hr-step{font-size:13px;color:var(--sub);margin:12px 0 6px}
   .hr-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .hr-opts.w3{grid-template-columns:repeat(3,1fr)}
-  .hr-opts button{min-height:44px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--card)}
-  .hr-opts button.k{color:var(--결과진함);border-color:var(--결과테)}
-  .hr-opts button.k.on{background:var(--결과);border-color:var(--결과);color:#fff}
-  .hr-opts button.w.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-opts button.p.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-save{width:100%;margin-top:10px;min-height:46px;border-radius:10px;font-weight:700;background:var(--결과);color:#fff}
+  .hr-opts button{min-height:44px;border-radius:10px;font-weight:700;font-size:15px;background:var(--누름)}
+  .hr-opts button.k.on{background:var(--결과);color:#fff}
+  .hr-opts button.w.on,.hr-opts button.p.on{background:var(--방색);color:#fff}
+  .hr-save{width:100%;margin-top:10px;min-height:46px;border-radius:10px;font-weight:700;background:var(--방색);color:#fff}
   .hr-date{display:flex;align-items:center;gap:4px;margin-top:8px}
-  .hr-date button{width:36px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+  .hr-date button{width:38px;height:36px;border-radius:10px;background:var(--누름);font-size:20px;line-height:1}
   .hr-date span{flex:1;text-align:center;font-weight:700;font-size:15px}
   .hr-date span.past{color:var(--결과진함)}
-  .hr-link{margin-top:auto;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
-  /* 34차: [상담 | 학생 카드] · [상담 | 출결 입력] 두 칸 줄. 상담 = 파랑 테두리(두 화면 같음) */
+  .hr-link{margin-top:auto;min-height:40px;border-radius:10px;background:var(--누름);font-weight:700;font-size:14px}
+  /* 34차: [상담 | 학생 카드 ›] · [상담 | ‹ 출결 기록] 두 칸 줄. 46차부터 두 칸 같은 회색 채움 */
   .hr-two{display:flex;gap:6px;margin-top:auto}
   .hr-two > *{flex:1;min-width:0;min-height:44px;margin-top:0}
-  .hr-csb{display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--발표);background:var(--card);color:var(--발표);font-weight:700;font-size:14px;text-decoration:none}
+  .hr-csb{display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--누름);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
   .hr-csb.off{opacity:.45}
   /* 출결 한 줄 편집 패널: 체크 세 개 */
   .hr-flags{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-  .hr-flags button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700;line-height:1.25}
-  .hr-flags button.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-flags button.need{color:var(--결과진함);border-color:var(--결과)}
+  .hr-flags button{min-height:52px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:700;line-height:1.25}
+  .hr-flags button.on{background:var(--방색);color:#fff}
+  .hr-flags button.need{color:var(--결과진함);box-shadow:inset 0 0 0 1.5px var(--결과)}
   .hr-memo{display:block;width:100%;text-align:left;margin-top:10px;padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px}
   .hr-memo i{color:var(--sub)}
   /* 출결 목록 줄 오른쪽 작은 표시 */
   .hr-st{flex:none;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
-  .hr-st span, .hr-st button{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--메모);white-space:nowrap;pointer-events:none;line-height:1.35}
-  .hr-st span.no, .hr-st button.no{background:var(--결과)}
-  .hr-st span.off, .hr-st button.off{background:transparent;color:var(--sub);border:1px solid var(--line)}
-  .hr-sum{margin:8px 4px 2px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hr-st span, .hr-st button{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px;color:var(--accent);background:var(--옅은);white-space:nowrap;pointer-events:none;line-height:1.35}
+  .hr-st span.no, .hr-st button.no{background:var(--결과);color:#fff}
+  .hr-st span.off, .hr-st button.off{background:var(--누름);color:var(--sub)}
+  .hr-sum{margin:9px 12px 2px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hr-sum b{color:var(--ink);font-size:15px;margin-left:2px}
   /* 학생 카드 */
   .hr-sec{margin:16px 0 6px;font-size:14px;font-weight:800}
   .hr-tel{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
   .hr-tel .tx{flex:1;min-width:0;font-size:14px;line-height:1.35}
   .hr-tel .tx small{display:block;color:var(--sub);font-size:13px}
-  .hr-tel a{flex:none;min-width:52px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;
-    font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:var(--발표)}
-  .hr-tel a.sms{background:var(--칭찬)}
+  .hr-tel a{flex:none;min-width:50px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;text-decoration:none;color:var(--accent);background:var(--옅은)}
   .hr-tbl{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
   .hr-tbl th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0}
   .hr-tbl td{padding:5px 0;border-top:1px solid var(--line)}
   .hr-tbl td:first-child{text-align:left;font-weight:700}
   .hr-tbl td.z{color:var(--sub)}
-  /* 19차: 기록 버튼 (33차: 행발·상담·상점 = 푸른 테두리 / 메모·상벌점·벌점 = 갈색 테두리) */
+  /* 19차: 기록 버튼 한 줄(행발·메모·상점·벌점). 47차: 네 칸 모두 회색 채움, 고르면 방 색 */
   .hr-rb button{min-height:42px;font-size:14px}
-  .hr-rb button.b{color:var(--발표);border-color:var(--발표)}
-  .hr-rb button.m{color:var(--결과진함);border-color:var(--결과테)}
-  .hr-rb button.on{background:var(--발표);border-color:var(--발표);color:#fff}
-  .hr-rb button.m.on{background:var(--결과);border-color:var(--결과);color:#fff}
+  .hr-rb button.on{background:var(--방색);color:#fff}
   .hr-rb button:disabled{opacity:.35}
-  #hrBarNote{gap:5px}
-  #hrBarNote .seg{flex:1;min-width:0;height:38px;align-items:stretch}
-  #hrBarNote .seg button{flex:1;padding:0 4px}
-  #hrBarNote .icon{width:38px;height:38px;font-size:24px;line-height:1}
-  .hr-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff;background:var(--발표);margin-right:5px;vertical-align:1px}
-  .hr-tag.m{background:var(--결과)}
+  .hr-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:var(--accent);background:var(--옅은);margin-right:5px;vertical-align:1px}
+  .hr-tag.m{background:var(--결과옅음);color:var(--결과진함);box-shadow:inset 0 0 0 1px var(--결과테)}   /* 벌점 · 시험 · 마감 */
+  .hr-tag.n{background:var(--누름);color:var(--ink)}   /* 메모 */
   .hr-nt{display:block;width:100%;text-align:left;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
   .hr-nt small{color:var(--sub);margin-right:6px}
   .rec .tx div.full{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .hr-owe.pt{background:var(--card);border-color:var(--line)}
+  .hr-owe.pt{background:var(--card)}
   .hr-owe.pt h5{color:var(--ink)}
   .hr-oweRow.done .tx{opacity:.55}
   .hr-ok{flex:none;font-size:12px;color:var(--sub);padding:0 6px}
   .hr-nm{width:100%;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
   .hr-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
-  .hr-pick button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 2px}
-  .hr-pick button small{color:var(--sub);margin-right:2px;font-weight:400}
+  .hr-pick button{min-height:42px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:600;padding:0 2px}
+  .hr-pick button small{font-size:12px;color:var(--sub);margin-right:2px;font-weight:400}
   /* 20차: 일정·제출물 상자 · 모아보기 */
-  .hr-box{margin:8px 3px 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px 4px}
+  .hr-box{margin:8px 8px 0;background:var(--card);border-radius:12px;padding:11px 12px 6px}
   .hr-box h5{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:6px}
   .hr-box h5 span{flex:1}
-  .hr-box h5 button{font-size:12px;font-weight:700;color:var(--발표);padding:4px 6px}
+  .hr-box h5 button{min-width:34px;font-size:13px;font-weight:700;color:var(--accent);padding:7px 8px;margin:-5px 0}
   .hr-sc{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
   .hr-sc:first-of-type{border-top:0}
-  .hr-sc .d{flex:none;min-width:44px;font-size:12px;font-weight:800;color:var(--발표)}
+  .hr-sc .d{flex:none;min-width:44px;font-size:12px;font-weight:800;color:var(--accent)}
   .hr-sc .d.now{color:var(--결과진함)}
   .hr-sc .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hr-sc .t small{color:var(--sub);margin-left:4px}
   .hr-sc .n{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;color:#fff;background:var(--결과)}
-  .hr-sc .n.ok{background:var(--발표)}
+  .hr-sc .n.ok{background:var(--옅은);color:var(--accent)}
   .hr-sub{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
-  .hr-sub button{min-height:44px;border-radius:9px;border:1px solid var(--결과테);background:var(--card);font-size:13px;font-weight:700;color:var(--결과진함);padding:0 2px;line-height:1.2}
+  .hr-sub button{min-height:44px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:700;padding:0 2px;line-height:1.2}
   .hr-sub button small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
-  .hr-sub button.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-sub button.on{background:var(--방색);color:#fff}
   .hr-sub button.on small{color:#fff;opacity:.8}
-  .hr-x{flex:none;min-width:34px;height:30px;border-radius:15px;font-size:13px;color:var(--sub);border:1px solid var(--line)}
+  .hr-x{flex:none;min-width:38px;height:34px;border-radius:10px;font-size:13px;color:var(--sub);background:var(--누름)}
   .hr-in{display:block;font-size:13px;color:var(--sub);margin-top:10px}
-  #hrBarSum{gap:5px}
-  #hrBarSum .seg{flex:none;height:38px;align-items:stretch}
-  #hrBarSum .seg button{padding:0 9px}
-  #hrBarSum .icon.arw{width:34px;height:38px;font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
-  #hrBarSum .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap}
-  .hr-stat{width:100%;border-collapse:collapse;font-size:14px;text-align:center;margin-top:6px}
-  .hr-stat th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0;line-height:1.2}
-  .hr-stat td{padding:6px 0;border-top:1px solid var(--line)}
-  .hr-stat td.nm{text-align:left;font-weight:700;white-space:nowrap;padding-left:4px}
+  .hr-stat{width:calc(100% - 16px);margin:8px 8px 0;border-collapse:collapse;font-size:14px;text-align:center;background:var(--card);border-radius:12px;overflow:hidden}
+  .hr-stat th{font-size:12px;color:var(--sub);font-weight:600;padding:7px 0;line-height:1.2}
+  .hr-stat th:first-child{padding-left:10px}
+  .hr-stat td{padding:7px 0;border-top:1px solid var(--선)}
+  .hr-stat td.nm{text-align:left;font-weight:700;white-space:nowrap;padding-left:10px}
   .hr-stat td.nm small{color:var(--sub);font-weight:400;margin-right:4px}
-  .hr-stat td.z{color:var(--sub);opacity:.5}
+  .hr-stat td.z{color:color-mix(in srgb,var(--sub) 55%,transparent)}
   .hr-stat td small.mi{display:block;font-size:10px;color:var(--결과진함);line-height:1}
-  .hr-stat tr.tot td{font-weight:800;background:var(--soft)}
-  .hr-rs{margin:8px 3px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-  .hr-rs.none{border-color:var(--결과테);background:var(--결과옅음)}
-  .hr-rs.none{padding:3px 10px;margin-top:4px}
+  .hr-stat tr.tot td{font-weight:800;background:var(--누름)}
+  .hr-rs{margin:6px 8px 0;padding:8px 12px;border-radius:12px;background:var(--card)}
+  .hr-rs.none{padding:2px 6px 2px 12px;margin-top:5px}
   .hr-rs.none .h{font-size:14px}
-  .hr-rs.none .h button{padding:2px 10px}
   .hr-rs .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
   .hr-rs .h small{color:var(--sub);font-weight:400}
   .hr-rs .h span{flex:1}
-  .hr-rs .h button{font-size:12px;font-weight:700;color:var(--발표);border:1px solid var(--발표);border-radius:14px;padding:4px 10px}
-  .hr-rs .l{font-size:14px;line-height:1.45;padding:3px 0;border-top:1px dashed var(--line);text-align:left;display:block;width:100%}
+  .hr-rs .h button{font-size:13px;font-weight:700;color:var(--accent);background:var(--옅은);border-radius:9px;height:31px;padding:0 11px}
+  .hr-rs .l{font-size:14px;line-height:1.45;padding:4px 0;border-top:1px solid var(--선);text-align:left;display:block;width:100%}
   .hr-rs .l small{color:var(--sub);margin-right:6px}
   /* 25차: 조종례 탭 */
   .hr-jjr h5 small{color:var(--sub);font-weight:400;margin-left:4px}
-  .hr-jjr.pv{border-color:var(--결과테)}
-  .hr-jl{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+  .hr-jjr.pv{box-shadow:inset 0 0 0 1px var(--결과테)}
+  .hr-jl{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--선);font-size:15px;line-height:1.45}
   .hr-jl:first-of-type{border-top:0}
-  .hr-jl .ck{flex:none;width:24px;height:24px;margin-top:1px;border-radius:6px;border:2px solid var(--결과테);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
-  .hr-jl.on .ck{background:var(--메모);border-color:var(--메모)}
+  .hr-jl .ck{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;border:1.5px solid var(--sub);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
+  .hr-jl.on .ck{background:var(--방색);border-color:var(--방색)}
   .hr-jl.on .t{color:var(--sub);text-decoration:line-through}
   .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
-  .hr-nseg{margin:6px 3px 2px}
+  .hr-nseg{margin:8px 8px 0}
   .hr-nseg button{flex:1}
-  /* 46차 디자인 정리(크롬 기준 점검) — 삼성 인터넷이 색을 바꾸던 때 맞춘 것들을 다시 맞춤 */
-  /* ① 창(아래에서 올라오는 패널) 안 버튼: 속을 창 바탕과 같게(어두운 모드에서 구멍처럼 보이던 것) */
-  .sheet :is(.hr-opts,.hr-flags,.hr-pick,.hr-sub,.hr-date) button:not(.on){background:transparent}
-  .hr-rb button.b{color:var(--발표글)}
-  /* ① 이동 버튼(상담 · 학생 카드 › · ‹ 출결 기록) = 같은 회색 채움. 상담은 글씨만 파랑 */
-  .hr-link,.hr-csb{background:var(--soft);border-color:transparent}
-  .hr-csb{color:var(--발표글)}
-  /* ① 전화·문자: 작게, 테두리형 */
-  .hr-tel a{min-width:48px;height:32px;border-radius:16px;background:transparent;border:1px solid var(--발표);color:var(--발표글)}
-  .hr-tel a.sms{background:transparent;border-color:var(--칭찬);color:var(--칭찬글)}
-  /* ② 학생부 '기록 없음' 줄: 갈색 바탕 대신 일반 카드, 글씨만 흐린 갈색 */
-  .hr-rs.none{border-color:var(--line);background:var(--card)}
-  .hr-rs.none .h small{color:var(--결과진함);opacity:.8}
-  /* ④ 조종례 체크 칸: 경고색 테두리 → 차분한 회색, 체크되면 갈색 채움(그대로) */
-  .hr-jl .ck{border-color:var(--sub)}
+  #roomHr .srow.zero{box-shadow:inset 3px 0 0 var(--결과)}   /* 학생 명단 왼쪽 띠 = 증빙 안 낸 출결 있음 */
 </style>
 
 <div class="top">
   <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
-</div>
-<div class="bot">
   <div class="bar" id="hrBarToday">
-    <div class="chip grow" id="hrTitle">우리반</div>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrTitle"><b>우리반</b></div>
   </div>
   <div class="bar" id="hrBarAtt" style="display:none">
-    <button class="icon arw" onclick="HR.mon(-1)" aria-label="전달">‹</button>
+    <button class="icon" onclick="HR.mon(-1)" aria-label="전달">‹</button>
     <div class="mon" id="hrMon"></div>
-    <button class="icon arw" onclick="HR.mon(1)" aria-label="다음달">›</button>
+    <button class="icon" onclick="HR.mon(1)" aria-label="다음달">›</button>
     <div class="seg">
       <button id="hrFAll" class="on" onclick="HR.filt('all')">전체</button>
       <button id="hrFOwe" onclick="HR.filt('owe')">증빙</button>
@@ -563,8 +532,7 @@
     </div>
   </div>
   <div class="bar" id="hrBarJjr" style="display:none">
-    <div class="chip grow" id="hrJjrTitle">조종례</div>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrJjrTitle"><b>조종례</b></div>
   </div>
   <div class="bar" id="hrBarSum" style="display:none">
     <div class="seg">
@@ -572,12 +540,12 @@
       <button id="hrSmR" onclick="HR.smode('rec')">학생부</button>
       <button id="hrSmN" onclick="HR.smode('note')">기록</button>
     </div>
-    <div id="hrSumSp" style="flex:1;display:none"></div>
-    <button class="icon" id="hrSumPlus" style="display:none" onclick="HR.pick()" title="학생 골라 기록" aria-label="학생 골라 기록">＋</button>
+    <div id="hrSumSp" class="grow" style="display:none"></div>
+    <button class="act" id="hrSumPlus" style="display:none" onclick="HR.pick()" title="학생 골라 기록">＋ 쓰기</button>
     <div id="hrSumAtt" style="display:contents">
-      <button class="icon arw" onclick="HR.smon(-1)" aria-label="전달">‹</button>
+      <button class="icon" onclick="HR.smon(-1)" aria-label="전달">‹</button>
       <div class="mon" id="hrSmon"></div>
-      <button class="icon arw" onclick="HR.smon(1)" aria-label="다음달">›</button>
+      <button class="icon" onclick="HR.smon(1)" aria-label="다음달">›</button>
     </div>
     <div class="seg" id="hrSumRec" style="display:none;flex:1">
       <button id="hrSa0" class="on" style="flex:1" onclick="HR.sarea('행발')">행발</button>
@@ -585,16 +553,18 @@
     </div>
   </div>
   <div class="bar" id="hrBarStu" style="display:none">
-    <div class="chip grow" id="hrStuTitle">학생</div>
-    <button class="icon" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)" aria-label="학생 골라 기록">＋</button>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrStuTitle"><b>학생</b></div>
+    <button class="act" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)">＋ 쓰기</button>
   </div>
+</div>
+<div class="bot">
   <div class="tabs">
     <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
     <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
     <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
     <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
     <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
+    <button class="re" onclick="HR.reload()" title="새로고침" aria-label="새로고침"><span>↻</span></button>
   </div>
 </div>
 <div id="hrSync" class="sync" style="display:none"></div>
@@ -604,7 +574,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '46차';
+  const HR_UI = '47차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -624,7 +594,6 @@ window.HR = (function () {
   const RTAB = { '행발': '행발', '메모': '메모', '상점': '상벌점', '벌점': '상벌점' };
   const TABN = t => ({ '관찰': '행발', '지도': '메모' })[t] || t;   // 34차: 예전 탭 이름(저장본·보관함)을 새 이름으로
   const grp = k => (k === '행발' || k === '행특') ? '행발' : '메모';   // 예전 기록: 행특=행발, 자율·진로·칭찬·지도=메모
-  const RCOL = k => (k === '행발' || k === '상점') ? 'b' : 'm';   // 버튼 색 계열 (행발·상점 파랑 / 메모·벌점 갈색)
   const HINT = { '행발': '본 장면을 짧게 (행동발달사항에 쌓을 재료)', '메모': '자율·진로·칭찬·지도 등 짧게',
                  '상점': '상점 사유', '벌점': '벌점 사유' };
 
@@ -857,8 +826,11 @@ window.HR = (function () {
   function render() {
     if (!H.data) return;
     const n = H.data.students.length;
-    $('hrTitle').innerHTML = `${esc(H.data.cls || '우리반')} 우리반<small>${n}명 · ${md(localYMD())}</small>`;
-    $('hrStuTitle').innerHTML = `${esc(H.data.cls || '우리반')} 학생<small>${n}명 · 번호순</small>`;
+    // 47차: 제목 줄 — 오늘 출결을 종류별로 세어 작은 글씨로 (예: 23명 · 결석 1 · 지각 2)
+    const td = H.att.filter(r => r.date === localYMD());
+    const tdSum = KINDS.map(k => [k, td.filter(r => r.kind === k).length]).filter(x => x[1]).map(x => `${x[0]} ${x[1]}`).join(' · ');
+    $('hrTitle').innerHTML = ttl(`${esc(H.data.cls || '우리반')} · ${md(localYMD())}`, `${n}명 · ${tdSum || '오늘 출결 기록 없음'}`);
+    $('hrStuTitle').innerHTML = ttl(`${esc(H.data.cls || '우리반')} 학생`, `${n}명 · 번호순`);
     renderPend();
     if (H.tab === 'att') renderAtt(); else if (H.tab === 'stu') renderStu(); else if (H.tab === 'jjr') renderJjr();
     else if (H.tab === 'sum') renderSum(); else renderToday();
@@ -882,9 +854,9 @@ window.HR = (function () {
     const pOpen = H.pts.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
     const ptHtml = pOpen.length ? `<div class="hr-owe pt"><h5>시스템에 안 넣은 상벌점 ${pOpen.length}건 · 넣으면 [넣음]</h5>${pOpen.map(ptRow).join('')}</div>` : '';
     const td = H.att.filter(r => r.date === today);
-    const tdHtml = `<div class="hr-todayLine">${td.length ? '오늘 출결 ' + td.map(r =>
-      `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(r.name)} ${esc(r.kind)}${!r.row && r.failed ? ' (저장 대기)' : ''}</button>`).join('')
-      : '오늘 출결 기록 없음 · 사진을 누르면 출결 입력'}</div>`;
+    // 47차: 출결이 없으면 이 줄을 비움(제목 줄에 '오늘 출결 기록 없음'이 이미 보임) → 사진이 더 위로
+    const tdHtml = td.length ? `<div class="hr-todayLine">${td.map(r =>
+      `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(r.name)} ${esc(r.kind)}${!r.row && r.failed ? ' (저장 대기)' : ''}</button>`).join('')}</div>` : '';
     const list = sortNo(H.data.students);
     const grid = list.length ? '<div class="grid">' + list.map(s => {
       const rs = td.filter(r => r.id === s.id);
@@ -939,7 +911,7 @@ window.HR = (function () {
   function renderStu() {
     const R = ranges(localYMD());
     const list = sortNo(H.data.students);
-    $('hrView').innerHTML = '<div class="list" style="margin:6px 3px 0">' + list.map(s => {
+    $('hrView').innerHTML = '<div class="list">' + list.map(s => {
       const mine = H.att.filter(r => r.id === s.id && r.date >= R.year[0] && r.date <= R.year[1]);
       const c = k => mine.filter(r => r.kind === k).length;
       const short = { '결석': '결', '지각': '지', '조퇴': '조', '결과': '과' };
@@ -950,7 +922,7 @@ window.HR = (function () {
         <div class="nm2"><small>${noOf(s)}</small>${esc(s.name)}${s.role ? ` <small>${esc(s.role)}</small>` : ''}</div>
         <div class="cs">${sum ? esc(sum) : '출결 없음'}</div>
       </button>`;
-    }).join('') + `</div><div class="mini" style="margin:8px 6px">왼쪽 갈색 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=행발·메모</div>`;
+    }).join('') + `</div><div class="mini" style="margin:10px 12px">왼쪽 주황 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=행발·메모</div>`;
   }
 
   // ── 출결 입력 패널: 구분 → 사유 → 교시 ──
@@ -1168,7 +1140,7 @@ window.HR = (function () {
   // ── 19차: 기록하기 ──
   // 34차: 기록 버튼 한 줄 = 행발 · 메모 · 상점 · 벌점 (누르면 바로 그 종류로 쓰기 창)
   function recBtns(id, fromPanel) {
-    return `<div class="hr-opts hr-rb">${RK.map(k => `<button class="${RCOL(k)}" onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
+    return `<div class="hr-opts hr-rb">${RK.map(k => `<button onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
   }
   // [상담] = 그 학생 노션 상담 페이지(시트 학생 탭 M열). 안드로이드는 노션 앱으로 바로(빈 탭 없음)
   function csBtn(s) {
@@ -1178,7 +1150,7 @@ window.HR = (function () {
   // 한 줄 표시: [행발] 12/13 내용 (예전 행특은 행발, 자율·진로·칭찬·지도는 메모로 보임)
   function noteLine(r) {
     const wait = !r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : '';
-    return `<button class="hr-nt" onclick="HR.note(${r.k})"><small>${md(r.date)}</small><span class="hr-tag ${RCOL(grp(r.kind)) === 'm' ? 'm' : ''}">${grp(r.kind)}</span>${esc(r.text)}${wait}</button>`;
+    return `<button class="hr-nt" onclick="HR.note(${r.k})"><small>${md(r.date)}</small><span class="hr-tag ${grp(r.kind) === '메모' ? 'n' : ''}">${grp(r.kind)}</span>${esc(r.text)}${wait}</button>`;
   }
   // 출결 패널 아래: 그날 이 학생 기록
   function dayNotes(id, date) {
@@ -1207,7 +1179,7 @@ window.HR = (function () {
       <b style="font-size:17px">${s ? noOf(s) + ' ' + esc(s.name) : '다른 반 학생'}</b>
       <span class="mini" style="margin-left:6px">${W.date === today ? '오늘 ' : ''}${md(W.date)}</span>
       <div class="hr-opts hr-rb" id="hrWk" style="margin-top:10px;${id ? '' : 'grid-template-columns:1fr 1fr'}">${kinds.map(k =>
-        `<button class="${RCOL(k)} ${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
+        `<button class="${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
       ${id ? '' : '<input class="hr-nm" id="hrNm" placeholder="반과 이름 (예: 2-3 홍길동)" maxlength="40">'}
       <textarea id="txt" maxlength="1000" placeholder="${esc(HINT[W.kind] || '사유')}"></textarea>
       <div class="mini" id="hrWnote" style="margin-top:4px">${noteFor(W.kind)}</div>
@@ -1308,7 +1280,7 @@ window.HR = (function () {
     H.cardId = '';
     $('sheet').innerHTML = `
       <b style="font-size:17px">${s ? noOf(s) + ' ' : ''}${esc(p.name)} · ${md(p.date)}</b>
-      <div style="margin-top:4px;font-size:16px;font-weight:700;color:${p.pm === '벌점' ? 'var(--결과진함)' : 'var(--발표)'}">${esc(p.pm)}${s ? '' : ' <small class="mini">(다른 반)</small>'}</div>
+      <div style="margin-top:4px;font-size:16px;font-weight:700;color:${p.pm === '벌점' ? 'var(--결과진함)' : 'var(--accent)'}">${esc(p.pm)}${s ? '' : ' <small class="mini">(다른 반)</small>'}</div>
       <button class="hr-memo" onclick="HR.ptWhy(${k})">${p.why ? esc(p.why) : '<i>사유 쓰기 ✎</i>'}</button>
       <div class="hr-flags" style="grid-template-columns:1fr">
         <button class="${p.done ? 'on' : 'need'}" onclick="HR.ptDone(${k}, 1)">학교 시스템 입력 ${p.done ? '완료 ✓' : '전 —'}</button>
@@ -1367,7 +1339,8 @@ window.HR = (function () {
     const t = jjrAll().filter(r => r[1] === today);
     const of = k => t.filter(r => r[2] === k).sort((a, b) => a[0] - b[0]);
     H.jHalf = half;
-    $('hrJjrTitle').innerHTML = `${half === 'am' ? '조례' : '종례'}<small>${md(today)}</small>`;
+    const todo = t.filter(r => !isNoMsg(r[3]));
+    $('hrJjrTitle').innerHTML = ttl(`${half === 'am' ? '조례' : '종례'} · ${md(today)}`, todo.length ? `전달 ${todo.filter(r => r[4]).length}/${todo.length}` : '오늘 전달할 내용 없음');
     let html = '';
     if (!t.length && (dow === 0 || dow === 6)) html = '<div class="hr-box"><div class="mini" style="margin:4px 0 6px">주말이라 조종례가 없어요</div></div>';
     else {
@@ -1377,7 +1350,7 @@ window.HR = (function () {
         : jjrSec('종례', '종례', of('종례'), '아직 안 들어왔어요 · 오후 3시 작업이 노션 종례를 옮겨 와요 (↻로 다시 받기)') + jo + pv;
     }
     $('hrView').innerHTML = html + classBoxes()
-      + '<div class="mini" style="margin:8px 6px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
+      + '<div class="mini" style="margin:10px 12px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
   }
   async function toggleJjr(row) {
     const r = jjrAll().find(x => x[0] === row); if (!r) return;
@@ -1404,7 +1377,7 @@ window.HR = (function () {
         ${open.length ? open.map(ptRow).join('') : '<div class="mini" style="margin:2px 0 6px">모두 넣었습니다</div>'}
         ${f === 'pt' && recent.length ? `<h5 style="margin-top:10px;color:var(--sub)">최근 30일 넣은 것</h5>${recent.map(ptRow).join('')}` : ''}
       </div>`;
-      if (f === 'pt') html += `<div class="mini" style="margin:8px 6px">＋ 버튼 → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
+      if (f === 'pt') html += `<div class="mini" style="margin:10px 12px">[＋ 쓰기] → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
     }
     if (f !== 'pt') {
       const list = H.notes.filter(r => f === 'all' || grp(r.kind) === f)
@@ -1417,11 +1390,11 @@ window.HR = (function () {
         html += `<div class="rec">
           <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
           <button class="tx" style="text-align:left" onclick="HR.note(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>
-            <span class="hr-tag ${RCOL(grp(r.kind)) === 'm' ? 'm' : ''}" style="margin-left:4px">${grp(r.kind)}</span>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+            <span class="hr-tag ${grp(r.kind) === '메모' ? 'n' : ''}" style="margin-left:4px">${grp(r.kind)}</span>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
             <div class="full">${esc(r.text)}</div></button>
         </div>`;
       });
-      if (list.length > 200) html += '<div class="mini" style="margin:8px 6px">더 오래된 기록은 시트에서 보세요</div>';
+      if (list.length > 200) html += '<div class="mini" style="margin:10px 12px">더 오래된 기록은 시트에서 보세요</div>';
       loadPhotos([...new Set(list.slice(0, 200).map(r => r.id))]);
     }
     $('hrView').innerHTML = html;
@@ -1587,7 +1560,7 @@ window.HR = (function () {
     const miss = subMiss(x).length;
     $('sheet').innerHTML = `<b style="font-size:17px">${esc(x.title)}</b>
       <span class="mini" style="margin-left:6px">${x.due ? '마감 ' + md(x.due) + ' · ' + dTag(x.due) : '마감 없음'}</span>
-      <div class="mini" id="hrSubCnt" style="margin-top:6px">${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장</div>
+      <div class="mini" id="hrSubCnt" style="margin-top:6px">${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 색이 채워지고 바로 저장</div>
       <div class="hr-sub" id="hrSubG">${list.map((s, i) => `<button class="${x.got[s.name] ? 'on' : ''}" onclick="HR.subT(${k},${i})"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
       <div class="row2">
         <button class="btn" onclick="HR.subAll(${k})">${miss ? '모두 냄' : '모두 안 냄'}</button>
@@ -1616,7 +1589,7 @@ window.HR = (function () {
   }
   function subChanged(x) {
     const miss = subMiss(x).length;
-    if ($('hrSubCnt')) $('hrSubCnt').innerHTML = `${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장`;
+    if ($('hrSubCnt')) $('hrSubCnt').innerHTML = `${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 색이 채워지고 바로 저장`;
     x.dirty = true;
     clearTimeout(x.timer);
     x.timer = setTimeout(() => saveSub(x.k), 900);
@@ -1710,29 +1683,30 @@ window.HR = (function () {
       const mi = rs.filter(r => r.why === '미인정').length;
       return `<td class="${rs.length ? '' : 'z'}">${rs.length || '·'}${mi ? `<small class="mi">미인정${mi}</small>` : ''}</td>`;
     };
+    const num = n => `<td class="${n ? '' : 'z'}">${n || '·'}</td>`;   // 47차: 0은 모두 흐린 점으로(전엔 칸마다 0과 ·가 섞임)
     let html = `<table class="hr-stat"><tr><th style="text-align:left">${+H.smon.slice(5)}월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>미증빙</th><th>미입력</th></tr>
-      <tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(inMon, k))).join('')}<td class="${inMon.filter(owe).length ? '' : 'z'}">${inMon.filter(owe).length}</td><td class="${inMon.filter(r => !r.nice).length ? '' : 'z'}">${inMon.filter(r => !r.nice).length}</td></tr>`;
+      <tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(inMon, k))).join('')}${num(inMon.filter(owe).length)}${num(inMon.filter(r => !r.nice).length)}</tr>`;
     list.forEach(s => {
       const rs = inMon.filter(r => r.id === s.id);
       html += `<tr class="go" onclick="HR.card('${s.id}')"><td class="nm"><small>${noOf(s)}</small>${esc(s.name)}</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}
-        <td class="${rs.filter(owe).length ? '' : 'z'}">${rs.filter(owe).length}</td><td class="${rs.filter(r => !r.nice).length ? '' : 'z'}">${rs.filter(r => !r.nice).length}</td></tr>`;
+        ${num(rs.filter(owe).length)}${num(rs.filter(r => !r.nice).length)}</tr>`;
     });
     html += '</table>';
     // 학년도(3월~다음 해 2월) 월별 합계
     const y = +H.smon.slice(0, 4), m = +H.smon.slice(5);
     const ay = m >= 3 ? y : y - 1;
     const months = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2].map(mm => `${mm >= 3 ? ay : ay + 1}-${String(mm).padStart(2, '0')}`);
-    html += `<div class="hr-sec" style="margin:18px 4px 2px">${ay}학년도 월별 합계</div>
+    html += `<div class="hr-sec" style="margin:18px 12px 0">${ay}학년도 월별 합계</div>
       <table class="hr-stat"><tr><th style="text-align:left">월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>계</th></tr>`;
     const yAll = [];
     months.forEach(mo => {
       const rs = H.att.filter(r => r.date.slice(0, 7) === mo);
       yAll.push(...rs);
       if (mo > localYMD().slice(0, 7) && !rs.length) return;            // 아직 안 온 달은 뺌
-      html += `<tr class="go" onclick="HR.smon(${(+mo.slice(0, 4) - y) * 12 + (+mo.slice(5) - m)})"><td class="nm">${+mo.slice(5)}월</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}<td class="${rs.length ? '' : 'z'}">${rs.length}</td></tr>`;
+      html += `<tr class="go" onclick="HR.smon(${(+mo.slice(0, 4) - y) * 12 + (+mo.slice(5) - m)})"><td class="nm">${+mo.slice(5)}월</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}${num(rs.length)}</tr>`;
     });
     html += `<tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(yAll, k))).join('')}<td>${yAll.length}</td></tr></table>
-      <div class="mini" style="margin:8px 6px">학생 줄을 누르면 학생 카드 · 달 줄을 누르면 그 달로 · 출석부 서명·나이스 마감 확인용</div>`;
+      <div class="mini" style="margin:10px 12px">학생 줄을 누르면 학생 카드 · 달 줄을 누르면 그 달로 · 출석부 서명·나이스 마감 확인용</div>`;
     $('hrView').innerHTML = html;
   }
   // 학생부: 영역별(33차: 행발·메모) 학년도 기록을 학생마다 모아서 보기 + 복사
@@ -1753,7 +1727,7 @@ window.HR = (function () {
           ${rs.length ? `<button onclick="HR.copyRec('${s.id}')">복사</button>` : `<button onclick="HR.write('${s.id}','${H.sarea}')">＋ 쓰기</button>`}</div>
         ${rs.map(r => `<button class="l" onclick="HR.note(${r.k})"><small>${md(r.date)}</small>${esc(r.text)}</button>`).join('')}
       </div>`).join('');
-    html += `<div class="mini" style="margin:10px 6px">[복사] = 그 학생 ${esc(H.sarea)} 기록을 날짜순으로 복사 → 학생부 초안 쓸 때 붙여 넣기</div>`;
+    html += `<div class="mini" style="margin:10px 12px">[복사] = 그 학생 ${esc(H.sarea)} 기록을 날짜순으로 복사 → 학생부 초안 쓸 때 붙여 넣기</div>`;
     $('hrView').innerHTML = html;
   }
   function copyRec(id) {
@@ -1903,7 +1877,9 @@ window.HR = (function () {
   }
   async function reload() {
     toast('새로 불러오는 중…', [], 0);
+    spin(true);
     const ok = await load(true);
+    spin(false);
     toast(ok ? '최신 출결로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
   }
 
@@ -2107,7 +2083,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '46차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '47차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
@@ -2124,7 +2100,9 @@ const S = {
   gone: new Map()    // 방금 지운 줄 번호 → 지운 시각 (새로 받는 도중에 지운 기록이 되살아나지 않게)
 };
 const $ = id => document.getElementById(id);
-const color = t => `var(--${t})`;
+const color = t => `var(--${t})`;                                                    // 유형 색(채우는 용)
+const inkOf = t => t === '결과' ? 'var(--결과진함)' : `var(--${t}글)`;               // 47차: 유형 이름을 글씨로 쓸 때(어두운 화면에서도 읽히게)
+const ttl = (big, small, pick) => `<b>${big}${pick ? '<i>▾</i>' : ''}</b><span>${small}</span>`;   // 47차: 제목 줄(큰 제목 + 작은 설명)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const subjectOf = cls => ((S.data && S.data.classes.find(c => c.id === cls)) || {}).subject || '';
 const shortNo = id => String(id).slice(-2).replace(/^0/, '');
@@ -2259,9 +2237,12 @@ async function startOnce(quiet) {
     return false;
   }
 }
+const spin = on => document.querySelectorAll('.tabs .re').forEach(b => b.classList.toggle('busy', on));   // 47차: 받는 동안 ↻가 돎
 async function reloadAll() {
   toast('새로 불러오는 중…', [], 0);
+  spin(true);
   const ok = await start(true);
+  spin(false);
   toast(ok ? '최신 기록으로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
 }
 
@@ -2410,26 +2391,15 @@ const phStyle = id => S.photos[id] ? `style="background-image:url(${S.photos[id]
 function renderHeader() {
   const d = S.data;
   const noLesson = d.mode === 'schedule' && !d.todays.length;
-  $('periodChip').innerHTML = S.period ? `${d.day} ${S.period}교시` : (noLesson ? '수업 없음' : '교시 선택');
-  // 16차: 위 반 타원은 '2-11 확통'처럼 반 + 짧은 과목명만 (출결 확인 버튼 때문에 자리가 좁음)
-  $('classChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';
-  // 16차: 인원은 아래 수업 줄에 '과목 · N명 · 반' 순서로 (예: 3교시 확통 · 23명 · 2-7 · 수업 내용)
-  const line = $('lessonLine'), L = lessonNow();
-  const cnt = c => `${shortSub(subjectOf(c))} · ${studentsOf(c).length}명 · ${c}`;
-  if (L) {
-    line.className = 'lesson';
-    line.textContent = `${L.period}교시 ${cnt(L.cls)}${L.title ? ' · ' + L.title : ''}`;
-    line.style.display = '';
-  } else if (S.cls) {   // 수업 시간이 아닐 때 반을 직접 고른 경우에도 인원은 보이게
-    line.className = 'lesson none';
-    line.textContent = cnt(S.cls) + (noLesson ? ' · 오늘 수업 없음' : '');
-    line.style.display = '';
-  } else if (noLesson) {
-    line.className = 'lesson none';
-    line.textContent = '오늘 수업 없음 · 위에서 반을 골라 기록 가능';
-    line.style.display = '';
-  } else line.style.display = 'none';
-  if (S.view !== 'rec') line.style.display = 'none';   // 수업 제목 줄은 수업 기록 화면에서만
+  // 47차: 제목 하나로 합침 — 큰 글씨 '2교시 · 2-10 확통 ▾'(누르면 반·교시 고르기), 작은 글씨 '수업 제목 · 인원'
+  const L = lessonNow();
+  if (!S.cls) {
+    $('recTitle').innerHTML = ttl(noLesson ? '오늘 수업 없음' : '반 고르기', '<u>눌러서 반을 고르면 기록할 수 있어요</u>', true);
+  } else {
+    const small = (L && L.title) || (noLesson ? '오늘 수업 없음' : S.period ? '' : '교시 없음');
+    $('recTitle').innerHTML = ttl(`${S.period ? S.period + '교시 · ' : ''}${esc(S.cls)} ${esc(shortSub(subjectOf(S.cls)))}`,
+      `${small ? `<u>${esc(small)}</u>&nbsp;· ` : ''}${studentsOf(S.cls).length}명`, true);
+  }
   renderAttend();
 }
 
@@ -2534,9 +2504,9 @@ function openStudent(id) {
     ${rs.length ? `<div class="mini">오늘 기록 (누르면 내용 쓰기 · ✕ 두 번 누르면 지움)</div><div class="tl">${rs.map(r =>
       `<span class="tag"><button class="tb" style="background:${color(r.type)}" onclick="editTag(${r.k})">${r.period ? r.period + '교시 ' : ''}${r.type}${r.content ? ' · ' + esc(r.content) : ''}${!r.row && r.failed ? ' (저장 대기)' : ''}</button><button class="x" style="background:${color(r.type)}" onclick="askRemove(this,${r.k})" aria-label="이 기록 지우기">✕</button></span>`).join('')}</div>` : ''}
     <div class="mini">이번 학기 누적</div>
-    <div class="cnt">${counts.length ? counts.map(([t, n]) => `<span style="color:${color(t)}">${t} <b>${n}</b></span>`).join('') : '<span>아직 기록 없음</span>'}
+    <div class="cnt">${counts.length ? counts.map(([t, n]) => `<span style="color:${inkOf(t)}">${t} <b>${n}</b></span>`).join('') : '<span>아직 기록 없음</span>'}
       ${notes.length ? '<div style="width:100%;margin-top:4px">' + notes.map(n =>
-        `<div>${n.date.slice(5)} <b style="color:${color(n.type)}">${n.type}</b> ${esc(n.content)}</div>`).join('') + '</div>' : ''}</div>
+        `<div>${n.date.slice(5)} <b style="color:${inkOf(n.type)}">${n.type}</b> ${esc(n.content)}</div>`).join('') + '</div>' : ''}</div>
     </div>`;
   openSheet('stu');
 }
@@ -2686,11 +2656,9 @@ function showView(v) {
     $('view' + n).style.display = v === k ? '' : 'none';
   });
   if (v === 'stu') {
-    $('lessonLine').style.display = 'none';
     renderStu();
     if (Date.now() - S.loadedAt > 60000) refreshRecords();
   } else if (v === 'day') {
-    $('lessonLine').style.display = 'none';      // 수업 제목 줄은 수업 기록 화면에서만
     loadDay(S.dayDate || S.data.today);
     // PC에서 시트를 직접 고쳤을 수도 있으니 뒤에서 최신 기록을 한 번 받아 맞춤(1분 이상 지났을 때만)
     if (Date.now() - S.loadedAt > 60000) refreshRecords();
@@ -2872,21 +2840,26 @@ function setStuSort(f) {
   renderStu();
 }
 function renderStu() {
-  $('stuClassChip').innerHTML = S.cls ? `${esc(S.cls)}<small>${esc(shortSub(subjectOf(S.cls)))} ▾</small>` : '반 선택 ▾';   // 16차: 기록 화면과 같은 모양
+  const head = S.cls ? `${esc(S.cls)} ${esc(shortSub(subjectOf(S.cls)))}` : '반 고르기';
   const list = studentsOf(S.cls).map((s, i) => {
     const rs = recsOf(s.id);
     const n = t => rs.filter(r => r.type === t).length;
     return { s, i, 발표: n('발표'), 칭찬: n('칭찬'), 메모: n('메모') };
   });
-  if (!list.length) { $('viewStu').innerHTML = '<div class="empty">이 반 학생 명단이 없습니다</div>'; return; }
+  if (!list.length) {
+    $('stuTitle').innerHTML = ttl(head, '눌러서 반을 골라 주세요', true);
+    $('viewStu').innerHTML = '<div class="empty">이 반 학생 명단이 없습니다</div>'; return;
+  }
   if (S.stuSort === 'few') list.sort((a, b) => a.발표 - b.발표 || a.i - b.i);   // 발표 적은 순, 같으면 번호순
   const zero = list.filter(x => !x.발표).length;
+  $('stuTitle').innerHTML = ttl(head, zero ? `발표 안 한 학생<em>${zero}명</em>/ ${list.length}명` : `${list.length}명 모두 발표했어요`, true);
+  const num = (n, c) => `<u class="${n ? c : 'z'}">${n || '·'}</u>`;   // 0은 흐린 점
   $('viewStu').innerHTML =
-    `<div class="stuSum">이번 학기 · 발표 안 한 학생 <b>${zero}명</b> / ${list.length}명</div><div class="list">` +
+    '<div class="colh"><span>이번 학기</span><u>발표</u><u>칭찬</u><u>메모</u></div><div class="list">' +
     list.map(x => `<button class="srow ${x.발표 ? '' : 'zero'}" onclick="openStuDetail('${x.s.id}')">
       <div class="ph" data-ph="${x.s.id}" ${phStyle(x.s.id)}></div>
       <div class="nm2"><small>${shortNo(x.s.id)}</small>${esc(x.s.name)}</div>
-      <div class="cs">발표<b class="${x.발표 ? '' : 'z'}">${x.발표}</b> · 칭찬<b>${x.칭찬}</b> · 메모<b>${x.메모}</b></div>
+      <div class="cs n3" aria-label="발표 ${x.발표} 칭찬 ${x.칭찬} 메모 ${x.메모}">${num(x.발표, 'p')}${num(x.칭찬, '')}${num(x.메모, '')}</div>
     </button>`).join('') + '</div>';
   loadPhotos(list.map(x => x.s.id));
 }
@@ -2897,14 +2870,14 @@ function openStuDetail(id) {
   const md = d => { const x = new Date(d + 'T12:00:00'); return `${x.getMonth() + 1}/${x.getDate()}`; };
   const sec = t => {
     const list = rs.filter(r => r.type === t);
-    return `<div class="dsec" style="color:${color(t)}">${t} ${list.length}${t === '메모' ? '개' : '회'}</div>` +
+    return `<div class="dsec" style="color:${inkOf(t)}">${t} ${list.length}${t === '메모' ? '개' : '회'}</div>` +
       (list.length ? list.map(r => `<button class="drow" onclick="editDetail(${r.k})"><small>${md(r.date)}${r.period ? ' ' + r.period + '교시' : ''}</small>${r.content ? esc(r.content) : '<i>내용 없음 ✎</i>'}${!r.row && r.failed ? ' <small>(저장 대기)</small>' : ''}</button>`).join('')
         : '<div class="mini" style="margin:2px 4px">아직 없음</div>');
   };
   $('sheet').innerHTML = `
     <div class="dhead"><div class="ph" data-ph="${id}" ${phStyle(id)}></div>
       <div><div class="nmL" style="font-size:19px;font-weight:800"><small style="font-size:14px;color:var(--sub);margin-right:6px">${id}</small>${esc(s.name)}</div>
-      <div class="mini" style="margin:2px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))} · 이번 학기 전체 · 내용을 누르면 고치기</div></div></div>
+      <div class="mini" style="margin:2px 0 0">${esc(s.cls)} ${esc(shortSub(subjectOf(s.cls)))} · 이번 학기 · 누르면 고치기</div></div></div>
     ${STU_TYPES.map(sec).join('')}`;
   openSheet();
 }
@@ -2925,7 +2898,11 @@ function openSheet(kind) {
   $('dim').style.display = 'block'; requestAnimationFrame(() => $('sheet').classList.add('open'));
   if (!sheetHist) { try { history.pushState({ sheet: 1 }, ''); sheetHist = true; } catch (e) {} }
 }
-function hideSheet() { $('sheet').classList.remove('open'); $('dim').style.display = 'none'; document.body.classList.remove('locked'); }
+function hideSheet() {
+  // 47차: 글 쓰던 칸에서 손을 뗌. 뒤로 가기로 닫으면 입력칸이 계속 '쓰는 중'으로 남아 아래 탭 줄이 숨은 채였음
+  if ($('sheet').contains(document.activeElement)) document.activeElement.blur();
+  $('sheet').classList.remove('open'); $('dim').style.display = 'none'; document.body.classList.remove('locked');
+}
 function closeSheet() {
   hideSheet();
   if (sheetHist) { sheetHist = false; try { history.back(); } catch (e) {} }
@@ -3015,10 +2992,22 @@ function setRoom(r) {
   $('roomClass').style.display = r === 'class' ? '' : 'none';
   if ($('roomHr')) $('roomHr').style.display = r === 'hr' ? '' : 'none';
   document.querySelectorAll('.rooms button').forEach(b => b.classList.toggle('on', b.dataset.room === r));
+  paintStatusBar();
   window.scrollTo(0, 0);
   if (r === 'hr') window.HR.show();
   else if (S.data) { renderHeader(); rerender(); }
 }
+// 47차: 휴대폰 맨 위 시계 줄(상태 표시줄)도 지금 방의 위 틀(.top)과 같은 색으로 → 틀이 화면 끝까지 이어져 보임
+function paintStatusBar() {
+  const top = document.querySelector(ROOM === 'hr' ? '#roomHr .top' : '#roomClass .top');
+  if (!top) return;
+  const g = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d');
+  g.fillStyle = getComputedStyle(top).backgroundColor;      // 섞은 색(color-mix)을 점 하나로 칠해 보통 rgb 값으로 바꿈
+  g.fillRect(0, 0, 1, 1);
+  const c = g.getImageData(0, 0, 1, 1).data;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = `rgb(${c[0]},${c[1]},${c[2]})`; });
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintStatusBar);
 // 40차: 아래 버튼 묶음(.bot) 높이만큼 화면 아래 여백(--botH)을 둠 → 마지막 사진·목록이 버튼에 가려지지 않게.
 //   방을 바꾸거나 탭마다 버튼 줄이 바뀌어 높이가 달라지면 다시 잼.
 function fitBot() {

@@ -32,186 +32,148 @@
    예전 기록 탭 내용: 학생별은 학생 카드, 전체 목록은 모아보기 [기록], ＋(학생 골라 기록·다른 반 상벌점)는 학생 탭 위 줄로.
    오늘 탭의 [조종례] 노션 버튼은 없앰(사용자 결정: 앱에서 바로 보기).
   23차: 색 통일 — [조종례] 버튼, 끝난 것 표시([받음]·[넣음], 증빙 ✓, 증빙 제출·나이스 처리 켬, 제출물 낸 칸), 출결 입력 교시 고른 칸을 파랑 → 갈색(--메모).
+  47차(사용자 선택): 방 색 갈색 → 보라(--우리반 = --방색). 제목 줄은 위로, ↻는 맨 아래 줄 오른쪽 끝으로. 버튼은 채움/옅은 채움/회색 채움 세 단계(Index.html 설명 참고).
+   주황갈색(--결과)은 출결·미증빙·안 냄처럼 '챙길 것'에만 씀.
 -->
 <div id="roomHr" style="display:none">
 <style>
-  /* 우리반 방 전용 모양. 23차: 방 색은 갈색. 챙길 것 = 갈색(--결과) 테두리·채움, 끝난 것 = 회갈색(--메모) 채움. 푸른색은 상점 등 구분용만 */
-  #hrBarToday .chip, #hrBarStu .chip, #hrBarJjr .chip{height:38px;padding:0 12px;display:flex;align-items:center;overflow:hidden;min-width:0}
-  #hrBarToday .chip small, #hrBarStu .chip small, #hrBarJjr .chip small{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-left:6px}
-  #hrBarToday .icon, #hrBarAtt .icon, #hrBarStu .icon, #hrBarJjr .icon, #hrBarSum #hrSumPlus{width:38px;height:38px;font-size:21px;line-height:1}
-  #hrBarAtt{gap:5px}
-  #hrBarAtt .icon.arw{font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
-  #hrBarAtt .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700}
-  #hrBarAtt .seg{flex:none;height:38px;align-items:stretch}
-  #hrBarAtt .seg button{padding:0 8px}
+  /* 우리반 방 전용 모양. 47차: 방 색은 보라(--방색). 챙길 것 = 주황갈색(--결과), 끝난 것 = 방 색, 고르는 칸 = 회색 채움(--누름) */
   #hrView{padding-bottom:24px}
   /* 증빙 안 낸 학생 상자 */
-  .hr-owe{margin:6px 3px 2px;background:var(--결과옅음);border:1px solid var(--결과테);border-radius:10px;padding:3px 10px 2px}
-  .hr-owe h5{margin:0;font-size:12px;line-height:1.3;color:var(--결과진함)}
-  .hr-oweRow{display:flex;align-items:center;gap:8px;padding:1px 0;border-top:1px solid var(--결과테)}
+  .hr-owe{margin:7px 8px 0;background:var(--결과옅음);border-radius:12px;padding:6px 12px 3px}
+  .hr-owe h5{margin:0;font-size:13px;line-height:1.3;color:var(--결과진함)}
+  .hr-oweRow{display:flex;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--선)}
   .hr-oweRow:first-of-type{border-top:0}
-  .hr-oweRow .tx{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+  .hr-oweRow .tx{flex:1;min-width:0;min-height:32px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
   .hr-oweRow .tx small{color:var(--sub);margin-left:4px}
-  .hr-got{flex:none;height:26px;padding:0 12px;border-radius:13px;font-size:12px;font-weight:700;background:var(--메모);color:#fff}
+  .hr-got{flex:none;height:32px;padding:0 13px;border-radius:9px;font-size:13px;font-weight:700;background:var(--옅은);color:var(--accent)}
   /* 오늘 출결 줄 */
-  .hr-todayLine{margin:6px 4px 2px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  .hr-chip{min-height:32px;padding:0 10px;border-radius:16px;font-size:13px;font-weight:600;color:#fff;background:var(--결과)}
-  .hr-chip.done{background:var(--메모)}
+  .hr-todayLine{margin:7px 8px 2px;font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .hr-chip{min-height:32px;padding:0 10px;border-radius:9px;font-size:13px;font-weight:600;color:#fff;background:var(--결과)}
+  .hr-chip.done{background:var(--옅은);color:var(--accent)}
   /* 출결 입력 패널: 버튼 줄 */
   .hr-step{font-size:13px;color:var(--sub);margin:12px 0 6px}
   .hr-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
   .hr-opts.w3{grid-template-columns:repeat(3,1fr)}
-  .hr-opts button{min-height:44px;border-radius:10px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--card)}
-  .hr-opts button.k{color:var(--결과진함);border-color:var(--결과테)}
-  .hr-opts button.k.on{background:var(--결과);border-color:var(--결과);color:#fff}
-  .hr-opts button.w.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-opts button.p.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-save{width:100%;margin-top:10px;min-height:46px;border-radius:10px;font-weight:700;background:var(--결과);color:#fff}
+  .hr-opts button{min-height:44px;border-radius:10px;font-weight:700;font-size:15px;background:var(--누름)}
+  .hr-opts button.k.on{background:var(--결과);color:#fff}
+  .hr-opts button.w.on,.hr-opts button.p.on{background:var(--방색);color:#fff}
+  .hr-save{width:100%;margin-top:10px;min-height:46px;border-radius:10px;font-weight:700;background:var(--방색);color:#fff}
   .hr-date{display:flex;align-items:center;gap:4px;margin-top:8px}
-  .hr-date button{width:36px;height:34px;border-radius:17px;border:1px solid var(--line);background:var(--card);font-size:20px;line-height:1}
+  .hr-date button{width:38px;height:36px;border-radius:10px;background:var(--누름);font-size:20px;line-height:1}
   .hr-date span{flex:1;text-align:center;font-weight:700;font-size:15px}
   .hr-date span.past{color:var(--결과진함)}
-  .hr-link{margin-top:auto;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
-  /* 34차: [상담 | 학생 카드] · [상담 | 출결 입력] 두 칸 줄. 상담 = 파랑 테두리(두 화면 같음) */
+  .hr-link{margin-top:auto;min-height:40px;border-radius:10px;background:var(--누름);font-weight:700;font-size:14px}
+  /* 34차: [상담 | 학생 카드 ›] · [상담 | ‹ 출결 기록] 두 칸 줄. 46차부터 두 칸 같은 회색 채움 */
   .hr-two{display:flex;gap:6px;margin-top:auto}
   .hr-two > *{flex:1;min-width:0;min-height:44px;margin-top:0}
-  .hr-csb{display:flex;align-items:center;justify-content:center;border-radius:10px;border:1px solid var(--발표);background:var(--card);color:var(--발표);font-weight:700;font-size:14px;text-decoration:none}
+  .hr-csb{display:flex;align-items:center;justify-content:center;border-radius:10px;background:var(--누름);color:var(--ink);font-weight:700;font-size:14px;text-decoration:none}
   .hr-csb.off{opacity:.45}
   /* 출결 한 줄 편집 패널: 체크 세 개 */
   .hr-flags{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
-  .hr-flags button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:700;line-height:1.25}
-  .hr-flags button.on{background:var(--메모);border-color:var(--메모);color:#fff}
-  .hr-flags button.need{color:var(--결과진함);border-color:var(--결과)}
+  .hr-flags button{min-height:52px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:700;line-height:1.25}
+  .hr-flags button.on{background:var(--방색);color:#fff}
+  .hr-flags button.need{color:var(--결과진함);box-shadow:inset 0 0 0 1.5px var(--결과)}
   .hr-memo{display:block;width:100%;text-align:left;margin-top:10px;padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-size:14px}
   .hr-memo i{color:var(--sub)}
   /* 출결 목록 줄 오른쪽 작은 표시 */
   .hr-st{flex:none;display:flex;flex-direction:column;gap:3px;align-items:flex-end}
-  .hr-st span, .hr-st button{font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff;background:var(--메모);white-space:nowrap;pointer-events:none;line-height:1.35}
-  .hr-st span.no, .hr-st button.no{background:var(--결과)}
-  .hr-st span.off, .hr-st button.off{background:transparent;color:var(--sub);border:1px solid var(--line)}
-  .hr-sum{margin:8px 4px 2px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hr-st span, .hr-st button{font-size:11px;font-weight:700;border-radius:6px;padding:3px 7px;color:var(--accent);background:var(--옅은);white-space:nowrap;pointer-events:none;line-height:1.35}
+  .hr-st span.no, .hr-st button.no{background:var(--결과);color:#fff}
+  .hr-st span.off, .hr-st button.off{background:var(--누름);color:var(--sub)}
+  .hr-sum{margin:9px 12px 2px;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hr-sum b{color:var(--ink);font-size:15px;margin-left:2px}
   /* 학생 카드 */
   .hr-sec{margin:16px 0 6px;font-size:14px;font-weight:800}
   .hr-tel{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
   .hr-tel .tx{flex:1;min-width:0;font-size:14px;line-height:1.35}
   .hr-tel .tx small{display:block;color:var(--sub);font-size:13px}
-  .hr-tel a{flex:none;min-width:52px;height:38px;border-radius:19px;display:flex;align-items:center;justify-content:center;
-    font-size:13px;font-weight:700;text-decoration:none;color:#fff;background:var(--발표)}
-  .hr-tel a.sms{background:var(--칭찬)}
+  .hr-tel a{flex:none;min-width:50px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;text-decoration:none;color:var(--accent);background:var(--옅은)}
   .hr-tbl{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
   .hr-tbl th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0}
   .hr-tbl td{padding:5px 0;border-top:1px solid var(--line)}
   .hr-tbl td:first-child{text-align:left;font-weight:700}
   .hr-tbl td.z{color:var(--sub)}
-  /* 19차: 기록 버튼 (33차: 행발·상담·상점 = 푸른 테두리 / 메모·상벌점·벌점 = 갈색 테두리) */
+  /* 19차: 기록 버튼 한 줄(행발·메모·상점·벌점). 47차: 네 칸 모두 회색 채움, 고르면 방 색 */
   .hr-rb button{min-height:42px;font-size:14px}
-  .hr-rb button.b{color:var(--발표);border-color:var(--발표)}
-  .hr-rb button.m{color:var(--결과진함);border-color:var(--결과테)}
-  .hr-rb button.on{background:var(--발표);border-color:var(--발표);color:#fff}
-  .hr-rb button.m.on{background:var(--결과);border-color:var(--결과);color:#fff}
+  .hr-rb button.on{background:var(--방색);color:#fff}
   .hr-rb button:disabled{opacity:.35}
-  #hrBarNote{gap:5px}
-  #hrBarNote .seg{flex:1;min-width:0;height:38px;align-items:stretch}
-  #hrBarNote .seg button{flex:1;padding:0 4px}
-  #hrBarNote .icon{width:38px;height:38px;font-size:24px;line-height:1}
-  .hr-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:1px 6px;color:#fff;background:var(--발표);margin-right:5px;vertical-align:1px}
-  .hr-tag.m{background:var(--결과)}
+  .hr-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px;color:var(--accent);background:var(--옅은);margin-right:5px;vertical-align:1px}
+  .hr-tag.m{background:var(--결과옅음);color:var(--결과진함);box-shadow:inset 0 0 0 1px var(--결과테)}   /* 벌점 · 시험 · 마감 */
+  .hr-tag.n{background:var(--누름);color:var(--ink)}   /* 메모 */
   .hr-nt{display:block;width:100%;text-align:left;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
   .hr-nt small{color:var(--sub);margin-right:6px}
   .rec .tx div.full{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .hr-owe.pt{background:var(--card);border-color:var(--line)}
+  .hr-owe.pt{background:var(--card)}
   .hr-owe.pt h5{color:var(--ink)}
   .hr-oweRow.done .tx{opacity:.55}
   .hr-ok{flex:none;font-size:12px;color:var(--sub);padding:0 6px}
   .hr-nm{width:100%;font:inherit;padding:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;margin-top:10px}
   .hr-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
-  .hr-pick button{min-height:40px;border-radius:9px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600;padding:0 2px}
-  .hr-pick button small{color:var(--sub);margin-right:2px;font-weight:400}
+  .hr-pick button{min-height:42px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:600;padding:0 2px}
+  .hr-pick button small{font-size:12px;color:var(--sub);margin-right:2px;font-weight:400}
   /* 20차: 일정·제출물 상자 · 모아보기 */
-  .hr-box{margin:8px 3px 4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px 4px}
+  .hr-box{margin:8px 8px 0;background:var(--card);border-radius:12px;padding:11px 12px 6px}
   .hr-box h5{margin:0 0 4px;font-size:13px;display:flex;align-items:center;gap:6px}
   .hr-box h5 span{flex:1}
-  .hr-box h5 button{font-size:12px;font-weight:700;color:var(--발표);padding:4px 6px}
+  .hr-box h5 button{min-width:34px;font-size:13px;font-weight:700;color:var(--accent);padding:7px 8px;margin:-5px 0}
   .hr-sc{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
   .hr-sc:first-of-type{border-top:0}
-  .hr-sc .d{flex:none;min-width:44px;font-size:12px;font-weight:800;color:var(--발표)}
+  .hr-sc .d{flex:none;min-width:44px;font-size:12px;font-weight:800;color:var(--accent)}
   .hr-sc .d.now{color:var(--결과진함)}
   .hr-sc .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hr-sc .t small{color:var(--sub);margin-left:4px}
   .hr-sc .n{flex:none;font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;color:#fff;background:var(--결과)}
-  .hr-sc .n.ok{background:var(--발표)}
+  .hr-sc .n.ok{background:var(--옅은);color:var(--accent)}
   .hr-sub{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:10px}
-  .hr-sub button{min-height:44px;border-radius:9px;border:1px solid var(--결과테);background:var(--card);font-size:13px;font-weight:700;color:var(--결과진함);padding:0 2px;line-height:1.2}
+  .hr-sub button{min-height:44px;border-radius:10px;background:var(--누름);font-size:13px;font-weight:700;padding:0 2px;line-height:1.2}
   .hr-sub button small{display:block;font-size:11px;font-weight:400;color:var(--sub)}
-  .hr-sub button.on{background:var(--메모);border-color:var(--메모);color:#fff}
+  .hr-sub button.on{background:var(--방색);color:#fff}
   .hr-sub button.on small{color:#fff;opacity:.8}
-  .hr-x{flex:none;min-width:34px;height:30px;border-radius:15px;font-size:13px;color:var(--sub);border:1px solid var(--line)}
+  .hr-x{flex:none;min-width:38px;height:34px;border-radius:10px;font-size:13px;color:var(--sub);background:var(--누름)}
   .hr-in{display:block;font-size:13px;color:var(--sub);margin-top:10px}
-  #hrBarSum{gap:5px}
-  #hrBarSum .seg{flex:none;height:38px;align-items:stretch}
-  #hrBarSum .seg button{padding:0 9px}
-  #hrBarSum .icon.arw{width:34px;height:38px;font-size:30px;font-weight:300;padding:0 0 4px;display:flex;align-items:center;justify-content:center}
-  #hrBarSum .mon{flex:1;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-weight:700;white-space:nowrap}
-  .hr-stat{width:100%;border-collapse:collapse;font-size:14px;text-align:center;margin-top:6px}
-  .hr-stat th{font-size:12px;color:var(--sub);font-weight:600;padding:4px 0;line-height:1.2}
-  .hr-stat td{padding:6px 0;border-top:1px solid var(--line)}
-  .hr-stat td.nm{text-align:left;font-weight:700;white-space:nowrap;padding-left:4px}
+  .hr-stat{width:calc(100% - 16px);margin:8px 8px 0;border-collapse:collapse;font-size:14px;text-align:center;background:var(--card);border-radius:12px;overflow:hidden}
+  .hr-stat th{font-size:12px;color:var(--sub);font-weight:600;padding:7px 0;line-height:1.2}
+  .hr-stat th:first-child{padding-left:10px}
+  .hr-stat td{padding:7px 0;border-top:1px solid var(--선)}
+  .hr-stat td.nm{text-align:left;font-weight:700;white-space:nowrap;padding-left:10px}
   .hr-stat td.nm small{color:var(--sub);font-weight:400;margin-right:4px}
-  .hr-stat td.z{color:var(--sub);opacity:.5}
+  .hr-stat td.z{color:color-mix(in srgb,var(--sub) 55%,transparent)}
   .hr-stat td small.mi{display:block;font-size:10px;color:var(--결과진함);line-height:1}
-  .hr-stat tr.tot td{font-weight:800;background:var(--soft)}
-  .hr-rs{margin:8px 3px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-  .hr-rs.none{border-color:var(--결과테);background:var(--결과옅음)}
-  .hr-rs.none{padding:3px 10px;margin-top:4px}
+  .hr-stat tr.tot td{font-weight:800;background:var(--누름)}
+  .hr-rs{margin:6px 8px 0;padding:8px 12px;border-radius:12px;background:var(--card)}
+  .hr-rs.none{padding:2px 6px 2px 12px;margin-top:5px}
   .hr-rs.none .h{font-size:14px}
-  .hr-rs.none .h button{padding:2px 10px}
   .hr-rs .h{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
   .hr-rs .h small{color:var(--sub);font-weight:400}
   .hr-rs .h span{flex:1}
-  .hr-rs .h button{font-size:12px;font-weight:700;color:var(--발표);border:1px solid var(--발표);border-radius:14px;padding:4px 10px}
-  .hr-rs .l{font-size:14px;line-height:1.45;padding:3px 0;border-top:1px dashed var(--line);text-align:left;display:block;width:100%}
+  .hr-rs .h button{font-size:13px;font-weight:700;color:var(--accent);background:var(--옅은);border-radius:9px;height:31px;padding:0 11px}
+  .hr-rs .l{font-size:14px;line-height:1.45;padding:4px 0;border-top:1px solid var(--선);text-align:left;display:block;width:100%}
   .hr-rs .l small{color:var(--sub);margin-right:6px}
   /* 25차: 조종례 탭 */
   .hr-jjr h5 small{color:var(--sub);font-weight:400;margin-left:4px}
-  .hr-jjr.pv{border-color:var(--결과테)}
-  .hr-jl{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+  .hr-jjr.pv{box-shadow:inset 0 0 0 1px var(--결과테)}
+  .hr-jl{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:9px 0;border-top:1px solid var(--선);font-size:15px;line-height:1.45}
   .hr-jl:first-of-type{border-top:0}
-  .hr-jl .ck{flex:none;width:24px;height:24px;margin-top:1px;border-radius:6px;border:2px solid var(--결과테);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
-  .hr-jl.on .ck{background:var(--메모);border-color:var(--메모)}
+  .hr-jl .ck{flex:none;width:24px;height:24px;margin-top:1px;border-radius:7px;border:1.5px solid var(--sub);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff}
+  .hr-jl.on .ck{background:var(--방색);border-color:var(--방색)}
   .hr-jl.on .t{color:var(--sub);text-decoration:line-through}
   .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
-  .hr-nseg{margin:6px 3px 2px}
+  .hr-nseg{margin:8px 8px 0}
   .hr-nseg button{flex:1}
-  /* 46차 디자인 정리(크롬 기준 점검) — 삼성 인터넷이 색을 바꾸던 때 맞춘 것들을 다시 맞춤 */
-  /* ① 창(아래에서 올라오는 패널) 안 버튼: 속을 창 바탕과 같게(어두운 모드에서 구멍처럼 보이던 것) */
-  .sheet :is(.hr-opts,.hr-flags,.hr-pick,.hr-sub,.hr-date) button:not(.on){background:transparent}
-  .hr-rb button.b{color:var(--발표글)}
-  /* ① 이동 버튼(상담 · 학생 카드 › · ‹ 출결 기록) = 같은 회색 채움. 상담은 글씨만 파랑 */
-  .hr-link,.hr-csb{background:var(--soft);border-color:transparent}
-  .hr-csb{color:var(--발표글)}
-  /* ① 전화·문자: 작게, 테두리형 */
-  .hr-tel a{min-width:48px;height:32px;border-radius:16px;background:transparent;border:1px solid var(--발표);color:var(--발표글)}
-  .hr-tel a.sms{background:transparent;border-color:var(--칭찬);color:var(--칭찬글)}
-  /* ② 학생부 '기록 없음' 줄: 갈색 바탕 대신 일반 카드, 글씨만 흐린 갈색 */
-  .hr-rs.none{border-color:var(--line);background:var(--card)}
-  .hr-rs.none .h small{color:var(--결과진함);opacity:.8}
-  /* ④ 조종례 체크 칸: 경고색 테두리 → 차분한 회색, 체크되면 갈색 채움(그대로) */
-  .hr-jl .ck{border-color:var(--sub)}
+  #roomHr .srow.zero{box-shadow:inset 3px 0 0 var(--결과)}   /* 학생 명단 왼쪽 띠 = 증빙 안 낸 출결 있음 */
 </style>
 
 <div class="top">
   <div class="rooms"><a class="brand" href="https://www.notion.so/3cb35071566180248363f2a364f79067" target="_blank" rel="noopener" title="노션 오늘과 내일"><img src="icons/icon-192.png" alt=""><span>T'PLAN</span></a><button data-room="class" onclick="setRoom('class')">수업</button><button data-room="hr" class="on" onclick="setRoom('hr')">우리반</button></div>
-</div>
-<div class="bot">
   <div class="bar" id="hrBarToday">
-    <div class="chip grow" id="hrTitle">우리반</div>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrTitle"><b>우리반</b></div>
   </div>
   <div class="bar" id="hrBarAtt" style="display:none">
-    <button class="icon arw" onclick="HR.mon(-1)" aria-label="전달">‹</button>
+    <button class="icon" onclick="HR.mon(-1)" aria-label="전달">‹</button>
     <div class="mon" id="hrMon"></div>
-    <button class="icon arw" onclick="HR.mon(1)" aria-label="다음달">›</button>
+    <button class="icon" onclick="HR.mon(1)" aria-label="다음달">›</button>
     <div class="seg">
       <button id="hrFAll" class="on" onclick="HR.filt('all')">전체</button>
       <button id="hrFOwe" onclick="HR.filt('owe')">증빙</button>
@@ -219,8 +181,7 @@
     </div>
   </div>
   <div class="bar" id="hrBarJjr" style="display:none">
-    <div class="chip grow" id="hrJjrTitle">조종례</div>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrJjrTitle"><b>조종례</b></div>
   </div>
   <div class="bar" id="hrBarSum" style="display:none">
     <div class="seg">
@@ -228,12 +189,12 @@
       <button id="hrSmR" onclick="HR.smode('rec')">학생부</button>
       <button id="hrSmN" onclick="HR.smode('note')">기록</button>
     </div>
-    <div id="hrSumSp" style="flex:1;display:none"></div>
-    <button class="icon" id="hrSumPlus" style="display:none" onclick="HR.pick()" title="학생 골라 기록" aria-label="학생 골라 기록">＋</button>
+    <div id="hrSumSp" class="grow" style="display:none"></div>
+    <button class="act" id="hrSumPlus" style="display:none" onclick="HR.pick()" title="학생 골라 기록">＋ 쓰기</button>
     <div id="hrSumAtt" style="display:contents">
-      <button class="icon arw" onclick="HR.smon(-1)" aria-label="전달">‹</button>
+      <button class="icon" onclick="HR.smon(-1)" aria-label="전달">‹</button>
       <div class="mon" id="hrSmon"></div>
-      <button class="icon arw" onclick="HR.smon(1)" aria-label="다음달">›</button>
+      <button class="icon" onclick="HR.smon(1)" aria-label="다음달">›</button>
     </div>
     <div class="seg" id="hrSumRec" style="display:none;flex:1">
       <button id="hrSa0" class="on" style="flex:1" onclick="HR.sarea('행발')">행발</button>
@@ -241,16 +202,18 @@
     </div>
   </div>
   <div class="bar" id="hrBarStu" style="display:none">
-    <div class="chip grow" id="hrStuTitle">학생</div>
-    <button class="icon" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)" aria-label="학생 골라 기록">＋</button>
-    <button class="icon" onclick="HR.reload()" title="새로고침" aria-label="새로고침">↻</button>
+    <div class="ttl" id="hrStuTitle"><b>학생</b></div>
+    <button class="act" onclick="HR.pick()" title="학생 골라 기록 (다른 반 상벌점 포함)">＋ 쓰기</button>
   </div>
+</div>
+<div class="bot">
   <div class="tabs">
     <button id="hrTabSum" onclick="HR.tab('sum')">모아보기</button>
     <button id="hrTabStu" onclick="HR.tab('stu')">학생</button>
     <button id="hrTabToday" class="on" onclick="HR.tab('today')">오늘</button>
     <button id="hrTabAtt" onclick="HR.tab('att')">출결</button>
     <button id="hrTabJjr" onclick="HR.tab('jjr')">조종례</button>
+    <button class="re" onclick="HR.reload()" title="새로고침" aria-label="새로고침"><span>↻</span></button>
   </div>
 </div>
 <div id="hrSync" class="sync" style="display:none"></div>
@@ -260,7 +223,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '46차';
+  const HR_UI = '47차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -280,7 +243,6 @@ window.HR = (function () {
   const RTAB = { '행발': '행발', '메모': '메모', '상점': '상벌점', '벌점': '상벌점' };
   const TABN = t => ({ '관찰': '행발', '지도': '메모' })[t] || t;   // 34차: 예전 탭 이름(저장본·보관함)을 새 이름으로
   const grp = k => (k === '행발' || k === '행특') ? '행발' : '메모';   // 예전 기록: 행특=행발, 자율·진로·칭찬·지도=메모
-  const RCOL = k => (k === '행발' || k === '상점') ? 'b' : 'm';   // 버튼 색 계열 (행발·상점 파랑 / 메모·벌점 갈색)
   const HINT = { '행발': '본 장면을 짧게 (행동발달사항에 쌓을 재료)', '메모': '자율·진로·칭찬·지도 등 짧게',
                  '상점': '상점 사유', '벌점': '벌점 사유' };
 
@@ -513,8 +475,11 @@ window.HR = (function () {
   function render() {
     if (!H.data) return;
     const n = H.data.students.length;
-    $('hrTitle').innerHTML = `${esc(H.data.cls || '우리반')} 우리반<small>${n}명 · ${md(localYMD())}</small>`;
-    $('hrStuTitle').innerHTML = `${esc(H.data.cls || '우리반')} 학생<small>${n}명 · 번호순</small>`;
+    // 47차: 제목 줄 — 오늘 출결을 종류별로 세어 작은 글씨로 (예: 23명 · 결석 1 · 지각 2)
+    const td = H.att.filter(r => r.date === localYMD());
+    const tdSum = KINDS.map(k => [k, td.filter(r => r.kind === k).length]).filter(x => x[1]).map(x => `${x[0]} ${x[1]}`).join(' · ');
+    $('hrTitle').innerHTML = ttl(`${esc(H.data.cls || '우리반')} · ${md(localYMD())}`, `${n}명 · ${tdSum || '오늘 출결 기록 없음'}`);
+    $('hrStuTitle').innerHTML = ttl(`${esc(H.data.cls || '우리반')} 학생`, `${n}명 · 번호순`);
     renderPend();
     if (H.tab === 'att') renderAtt(); else if (H.tab === 'stu') renderStu(); else if (H.tab === 'jjr') renderJjr();
     else if (H.tab === 'sum') renderSum(); else renderToday();
@@ -538,9 +503,9 @@ window.HR = (function () {
     const pOpen = H.pts.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
     const ptHtml = pOpen.length ? `<div class="hr-owe pt"><h5>시스템에 안 넣은 상벌점 ${pOpen.length}건 · 넣으면 [넣음]</h5>${pOpen.map(ptRow).join('')}</div>` : '';
     const td = H.att.filter(r => r.date === today);
-    const tdHtml = `<div class="hr-todayLine">${td.length ? '오늘 출결 ' + td.map(r =>
-      `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(r.name)} ${esc(r.kind)}${!r.row && r.failed ? ' (저장 대기)' : ''}</button>`).join('')
-      : '오늘 출결 기록 없음 · 사진을 누르면 출결 입력'}</div>`;
+    // 47차: 출결이 없으면 이 줄을 비움(제목 줄에 '오늘 출결 기록 없음'이 이미 보임) → 사진이 더 위로
+    const tdHtml = td.length ? `<div class="hr-todayLine">${td.map(r =>
+      `<button class="hr-chip ${r.nice ? 'done' : ''}" onclick="HR.rec(${r.k})">${esc(r.name)} ${esc(r.kind)}${!r.row && r.failed ? ' (저장 대기)' : ''}</button>`).join('')}</div>` : '';
     const list = sortNo(H.data.students);
     const grid = list.length ? '<div class="grid">' + list.map(s => {
       const rs = td.filter(r => r.id === s.id);
@@ -595,7 +560,7 @@ window.HR = (function () {
   function renderStu() {
     const R = ranges(localYMD());
     const list = sortNo(H.data.students);
-    $('hrView').innerHTML = '<div class="list" style="margin:6px 3px 0">' + list.map(s => {
+    $('hrView').innerHTML = '<div class="list">' + list.map(s => {
       const mine = H.att.filter(r => r.id === s.id && r.date >= R.year[0] && r.date <= R.year[1]);
       const c = k => mine.filter(r => r.kind === k).length;
       const short = { '결석': '결', '지각': '지', '조퇴': '조', '결과': '과' };
@@ -606,7 +571,7 @@ window.HR = (function () {
         <div class="nm2"><small>${noOf(s)}</small>${esc(s.name)}${s.role ? ` <small>${esc(s.role)}</small>` : ''}</div>
         <div class="cs">${sum ? esc(sum) : '출결 없음'}</div>
       </button>`;
-    }).join('') + `</div><div class="mini" style="margin:8px 6px">왼쪽 갈색 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=행발·메모</div>`;
+    }).join('') + `</div><div class="mini" style="margin:10px 12px">왼쪽 주황 띠 = 증빙 안 낸 출결이 있음 · 올해 횟수: 결=결석 지=지각 조=조퇴 과=결과, 기록=행발·메모</div>`;
   }
 
   // ── 출결 입력 패널: 구분 → 사유 → 교시 ──
@@ -824,7 +789,7 @@ window.HR = (function () {
   // ── 19차: 기록하기 ──
   // 34차: 기록 버튼 한 줄 = 행발 · 메모 · 상점 · 벌점 (누르면 바로 그 종류로 쓰기 창)
   function recBtns(id, fromPanel) {
-    return `<div class="hr-opts hr-rb">${RK.map(k => `<button class="${RCOL(k)}" onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
+    return `<div class="hr-opts hr-rb">${RK.map(k => `<button onclick="HR.write('${id}','${k}',${fromPanel ? 1 : 0})">${k}</button>`).join('')}</div>`;
   }
   // [상담] = 그 학생 노션 상담 페이지(시트 학생 탭 M열). 안드로이드는 노션 앱으로 바로(빈 탭 없음)
   function csBtn(s) {
@@ -834,7 +799,7 @@ window.HR = (function () {
   // 한 줄 표시: [행발] 12/13 내용 (예전 행특은 행발, 자율·진로·칭찬·지도는 메모로 보임)
   function noteLine(r) {
     const wait = !r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : '';
-    return `<button class="hr-nt" onclick="HR.note(${r.k})"><small>${md(r.date)}</small><span class="hr-tag ${RCOL(grp(r.kind)) === 'm' ? 'm' : ''}">${grp(r.kind)}</span>${esc(r.text)}${wait}</button>`;
+    return `<button class="hr-nt" onclick="HR.note(${r.k})"><small>${md(r.date)}</small><span class="hr-tag ${grp(r.kind) === '메모' ? 'n' : ''}">${grp(r.kind)}</span>${esc(r.text)}${wait}</button>`;
   }
   // 출결 패널 아래: 그날 이 학생 기록
   function dayNotes(id, date) {
@@ -863,7 +828,7 @@ window.HR = (function () {
       <b style="font-size:17px">${s ? noOf(s) + ' ' + esc(s.name) : '다른 반 학생'}</b>
       <span class="mini" style="margin-left:6px">${W.date === today ? '오늘 ' : ''}${md(W.date)}</span>
       <div class="hr-opts hr-rb" id="hrWk" style="margin-top:10px;${id ? '' : 'grid-template-columns:1fr 1fr'}">${kinds.map(k =>
-        `<button class="${RCOL(k)} ${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
+        `<button class="${W.kind === k ? 'on' : ''}" data-k="${k}" onclick="HR.wk('${k}')">${k}</button>`).join('')}</div>
       ${id ? '' : '<input class="hr-nm" id="hrNm" placeholder="반과 이름 (예: 2-3 홍길동)" maxlength="40">'}
       <textarea id="txt" maxlength="1000" placeholder="${esc(HINT[W.kind] || '사유')}"></textarea>
       <div class="mini" id="hrWnote" style="margin-top:4px">${noteFor(W.kind)}</div>
@@ -964,7 +929,7 @@ window.HR = (function () {
     H.cardId = '';
     $('sheet').innerHTML = `
       <b style="font-size:17px">${s ? noOf(s) + ' ' : ''}${esc(p.name)} · ${md(p.date)}</b>
-      <div style="margin-top:4px;font-size:16px;font-weight:700;color:${p.pm === '벌점' ? 'var(--결과진함)' : 'var(--발표)'}">${esc(p.pm)}${s ? '' : ' <small class="mini">(다른 반)</small>'}</div>
+      <div style="margin-top:4px;font-size:16px;font-weight:700;color:${p.pm === '벌점' ? 'var(--결과진함)' : 'var(--accent)'}">${esc(p.pm)}${s ? '' : ' <small class="mini">(다른 반)</small>'}</div>
       <button class="hr-memo" onclick="HR.ptWhy(${k})">${p.why ? esc(p.why) : '<i>사유 쓰기 ✎</i>'}</button>
       <div class="hr-flags" style="grid-template-columns:1fr">
         <button class="${p.done ? 'on' : 'need'}" onclick="HR.ptDone(${k}, 1)">학교 시스템 입력 ${p.done ? '완료 ✓' : '전 —'}</button>
@@ -1023,7 +988,8 @@ window.HR = (function () {
     const t = jjrAll().filter(r => r[1] === today);
     const of = k => t.filter(r => r[2] === k).sort((a, b) => a[0] - b[0]);
     H.jHalf = half;
-    $('hrJjrTitle').innerHTML = `${half === 'am' ? '조례' : '종례'}<small>${md(today)}</small>`;
+    const todo = t.filter(r => !isNoMsg(r[3]));
+    $('hrJjrTitle').innerHTML = ttl(`${half === 'am' ? '조례' : '종례'} · ${md(today)}`, todo.length ? `전달 ${todo.filter(r => r[4]).length}/${todo.length}` : '오늘 전달할 내용 없음');
     let html = '';
     if (!t.length && (dow === 0 || dow === 6)) html = '<div class="hr-box"><div class="mini" style="margin:4px 0 6px">주말이라 조종례가 없어요</div></div>';
     else {
@@ -1033,7 +999,7 @@ window.HR = (function () {
         : jjrSec('종례', '종례', of('종례'), '아직 안 들어왔어요 · 오후 3시 작업이 노션 종례를 옮겨 와요 (↻로 다시 받기)') + jo + pv;
     }
     $('hrView').innerHTML = html + classBoxes()
-      + '<div class="mini" style="margin:8px 6px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
+      + '<div class="mini" style="margin:10px 12px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
   }
   async function toggleJjr(row) {
     const r = jjrAll().find(x => x[0] === row); if (!r) return;
@@ -1060,7 +1026,7 @@ window.HR = (function () {
         ${open.length ? open.map(ptRow).join('') : '<div class="mini" style="margin:2px 0 6px">모두 넣었습니다</div>'}
         ${f === 'pt' && recent.length ? `<h5 style="margin-top:10px;color:var(--sub)">최근 30일 넣은 것</h5>${recent.map(ptRow).join('')}` : ''}
       </div>`;
-      if (f === 'pt') html += `<div class="mini" style="margin:8px 6px">＋ 버튼 → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
+      if (f === 'pt') html += `<div class="mini" style="margin:10px 12px">[＋ 쓰기] → 학생 고르기(다른 반은 이름 입력) → 상점·벌점. 통계는 학교 시스템에서.</div>`;
     }
     if (f !== 'pt') {
       const list = H.notes.filter(r => f === 'all' || grp(r.kind) === f)
@@ -1073,11 +1039,11 @@ window.HR = (function () {
         html += `<div class="rec">
           <div class="ph" data-ph="${esc(r.id)}" ${phStyle(r.id)}></div>
           <button class="tx" style="text-align:left" onclick="HR.note(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>
-            <span class="hr-tag ${RCOL(grp(r.kind)) === 'm' ? 'm' : ''}" style="margin-left:4px">${grp(r.kind)}</span>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
+            <span class="hr-tag ${grp(r.kind) === '메모' ? 'n' : ''}" style="margin-left:4px">${grp(r.kind)}</span>${!r.row && r.failed ? ' <small style="color:var(--결과진함)">저장 대기</small>' : ''}
             <div class="full">${esc(r.text)}</div></button>
         </div>`;
       });
-      if (list.length > 200) html += '<div class="mini" style="margin:8px 6px">더 오래된 기록은 시트에서 보세요</div>';
+      if (list.length > 200) html += '<div class="mini" style="margin:10px 12px">더 오래된 기록은 시트에서 보세요</div>';
       loadPhotos([...new Set(list.slice(0, 200).map(r => r.id))]);
     }
     $('hrView').innerHTML = html;
@@ -1243,7 +1209,7 @@ window.HR = (function () {
     const miss = subMiss(x).length;
     $('sheet').innerHTML = `<b style="font-size:17px">${esc(x.title)}</b>
       <span class="mini" style="margin-left:6px">${x.due ? '마감 ' + md(x.due) + ' · ' + dTag(x.due) : '마감 없음'}</span>
-      <div class="mini" id="hrSubCnt" style="margin-top:6px">${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장</div>
+      <div class="mini" id="hrSubCnt" style="margin-top:6px">${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 색이 채워지고 바로 저장</div>
       <div class="hr-sub" id="hrSubG">${list.map((s, i) => `<button class="${x.got[s.name] ? 'on' : ''}" onclick="HR.subT(${k},${i})"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
       <div class="row2">
         <button class="btn" onclick="HR.subAll(${k})">${miss ? '모두 냄' : '모두 안 냄'}</button>
@@ -1272,7 +1238,7 @@ window.HR = (function () {
   }
   function subChanged(x) {
     const miss = subMiss(x).length;
-    if ($('hrSubCnt')) $('hrSubCnt').innerHTML = `${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 푸른색 · 바로 저장`;
+    if ($('hrSubCnt')) $('hrSubCnt').innerHTML = `${miss ? `안 낸 학생 <b style="color:var(--결과진함)">${miss}명</b>` : '모두 냈습니다'} · 낸 학생을 누르면 색이 채워지고 바로 저장`;
     x.dirty = true;
     clearTimeout(x.timer);
     x.timer = setTimeout(() => saveSub(x.k), 900);
@@ -1366,29 +1332,30 @@ window.HR = (function () {
       const mi = rs.filter(r => r.why === '미인정').length;
       return `<td class="${rs.length ? '' : 'z'}">${rs.length || '·'}${mi ? `<small class="mi">미인정${mi}</small>` : ''}</td>`;
     };
+    const num = n => `<td class="${n ? '' : 'z'}">${n || '·'}</td>`;   // 47차: 0은 모두 흐린 점으로(전엔 칸마다 0과 ·가 섞임)
     let html = `<table class="hr-stat"><tr><th style="text-align:left">${+H.smon.slice(5)}월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>미증빙</th><th>미입력</th></tr>
-      <tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(inMon, k))).join('')}<td class="${inMon.filter(owe).length ? '' : 'z'}">${inMon.filter(owe).length}</td><td class="${inMon.filter(r => !r.nice).length ? '' : 'z'}">${inMon.filter(r => !r.nice).length}</td></tr>`;
+      <tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(inMon, k))).join('')}${num(inMon.filter(owe).length)}${num(inMon.filter(r => !r.nice).length)}</tr>`;
     list.forEach(s => {
       const rs = inMon.filter(r => r.id === s.id);
       html += `<tr class="go" onclick="HR.card('${s.id}')"><td class="nm"><small>${noOf(s)}</small>${esc(s.name)}</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}
-        <td class="${rs.filter(owe).length ? '' : 'z'}">${rs.filter(owe).length}</td><td class="${rs.filter(r => !r.nice).length ? '' : 'z'}">${rs.filter(r => !r.nice).length}</td></tr>`;
+        ${num(rs.filter(owe).length)}${num(rs.filter(r => !r.nice).length)}</tr>`;
     });
     html += '</table>';
     // 학년도(3월~다음 해 2월) 월별 합계
     const y = +H.smon.slice(0, 4), m = +H.smon.slice(5);
     const ay = m >= 3 ? y : y - 1;
     const months = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 1, 2].map(mm => `${mm >= 3 ? ay : ay + 1}-${String(mm).padStart(2, '0')}`);
-    html += `<div class="hr-sec" style="margin:18px 4px 2px">${ay}학년도 월별 합계</div>
+    html += `<div class="hr-sec" style="margin:18px 12px 0">${ay}학년도 월별 합계</div>
       <table class="hr-stat"><tr><th style="text-align:left">월</th>${KINDS.map(k => `<th>${k}</th>`).join('')}<th>계</th></tr>`;
     const yAll = [];
     months.forEach(mo => {
       const rs = H.att.filter(r => r.date.slice(0, 7) === mo);
       yAll.push(...rs);
       if (mo > localYMD().slice(0, 7) && !rs.length) return;            // 아직 안 온 달은 뺌
-      html += `<tr class="go" onclick="HR.smon(${(+mo.slice(0, 4) - y) * 12 + (+mo.slice(5) - m)})"><td class="nm">${+mo.slice(5)}월</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}<td class="${rs.length ? '' : 'z'}">${rs.length}</td></tr>`;
+      html += `<tr class="go" onclick="HR.smon(${(+mo.slice(0, 4) - y) * 12 + (+mo.slice(5) - m)})"><td class="nm">${+mo.slice(5)}월</td>${KINDS.map(k => cell(cnt(rs, k))).join('')}${num(rs.length)}</tr>`;
     });
     html += `<tr class="tot"><td class="nm">합계</td>${KINDS.map(k => cell(cnt(yAll, k))).join('')}<td>${yAll.length}</td></tr></table>
-      <div class="mini" style="margin:8px 6px">학생 줄을 누르면 학생 카드 · 달 줄을 누르면 그 달로 · 출석부 서명·나이스 마감 확인용</div>`;
+      <div class="mini" style="margin:10px 12px">학생 줄을 누르면 학생 카드 · 달 줄을 누르면 그 달로 · 출석부 서명·나이스 마감 확인용</div>`;
     $('hrView').innerHTML = html;
   }
   // 학생부: 영역별(33차: 행발·메모) 학년도 기록을 학생마다 모아서 보기 + 복사
@@ -1409,7 +1376,7 @@ window.HR = (function () {
           ${rs.length ? `<button onclick="HR.copyRec('${s.id}')">복사</button>` : `<button onclick="HR.write('${s.id}','${H.sarea}')">＋ 쓰기</button>`}</div>
         ${rs.map(r => `<button class="l" onclick="HR.note(${r.k})"><small>${md(r.date)}</small>${esc(r.text)}</button>`).join('')}
       </div>`).join('');
-    html += `<div class="mini" style="margin:10px 6px">[복사] = 그 학생 ${esc(H.sarea)} 기록을 날짜순으로 복사 → 학생부 초안 쓸 때 붙여 넣기</div>`;
+    html += `<div class="mini" style="margin:10px 12px">[복사] = 그 학생 ${esc(H.sarea)} 기록을 날짜순으로 복사 → 학생부 초안 쓸 때 붙여 넣기</div>`;
     $('hrView').innerHTML = html;
   }
   function copyRec(id) {
@@ -1559,7 +1526,9 @@ window.HR = (function () {
   }
   async function reload() {
     toast('새로 불러오는 중…', [], 0);
+    spin(true);
     const ok = await load(true);
+    spin(false);
     toast(ok ? '최신 출결로 맞췄습니다' : '불러오지 못했습니다. 인터넷 연결을 확인해 주세요.', [], 2500);
   }
 
