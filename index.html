@@ -21,6 +21,15 @@
   // 18차: 화면 코드에 오류가 나면 내용을 적어 두었다가 알림에 보여 줌(휴대폰에서도 원인을 볼 수 있게)
   window.JS_ERRS = [];
   window.addEventListener('error', e => { window.JS_ERRS.push((e.message || '오류') + ' · ' + (e.lineno || '?') + '줄'); });
+  // 44차: 삼성 인터넷은 기기 설정이 어두워도 앱에 '밝게'라고 알려 주고, 밝은 화면을 자기 방식으로 억지로 어둡게 바꿈
+  //   (흰 카드가 중간 회색이 되고 방 색이 씻겨 나감). 그래서 삼성 인터넷에서는 처음부터 앱의 어두운 디자인(html.dk)을 쓰고,
+  //   color-scheme을 'dark'로만 알려서 삼성 인터넷이 다시 바꾸지 않게 함. 다른 브라우저는 기기 설정을 따름.
+  window.FORCE_DARK = /SamsungBrowser/i.test(navigator.userAgent);
+  if (window.FORCE_DARK) {
+    document.documentElement.classList.add('dk');
+    document.querySelectorAll('meta[name="color-scheme"]').forEach(m => m.content = 'dark');
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = '#1c1d20'; m.removeAttribute('media'); });
+  }
 </script>
 <!--
   교무수첩 — 수업 방 화면 (Index.html) · 18차 (맨 위 [수업][우리반] 방 전환 줄, 마지막에 쓴 방으로 열림. 우리반 방 화면은 Homeroom.html — 서버가 body 안의 HOMEROOM 표시 자리에 끼워 넣음. 17차: 날짜별 '결과만' 기본, 교시 묶음마다 '나이스 모두' 버튼으로 결과 나이스 체크를 한 번에. 16차: 반 타원 '2-11 확통', 수업 줄에 '확통 · 23명 · 2-7', 비고 '전출' 학생 제외는 서버에서, 날짜별 기록은 늦은 교시가 위로. 15차: '학생별' 탭: 반 학생의 발표·칭찬·메모 횟수와 전체 내용, 반 고르기 패널 맨 아래 버전 표시, 날짜별 수업 상자에 '일정 확인' 시각. 14차: 위 줄에 '출결 확인' 버튼. 13차: 알림을 엄지 닿는 화면 가운데로. 12차: 날짜별 위 줄 넘침·바탕 끊김·‹ › 크기, 저장본 동기화·오프라인 재시도·지우기 경합 수정)
@@ -50,6 +59,14 @@
     }
     html[data-room="hr"]{--accent:#C4B19E}
   }
+  /* 44차: 삼성 인터넷이면 위 어두운 색을 늘 씀(맨 위 script가 html에 dk를 붙임). 위 블록과 값을 같이 고칠 것 */
+  html.dk{
+    color-scheme:dark;
+    --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
+    --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
+    --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
+  }
+  html.dk[data-room="hr"]{--accent:#C4B19E}
   /* 43차(사용자 "바로 작업해"): 가운데 바탕·카드·학생 창도 방 색을 살짝 섞음 — 바탕 5%, 카드 8%, 아래 창 10%.
      사진과 결과·메모·발표·칭찬 버튼 색은 그대로(뜻을 구분하는 색이라 바탕은 10%를 넘기지 않음) */
   :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--발표)}
@@ -94,6 +111,7 @@
      가운데 사진·목록 바탕은 그대로. 고른 방 버튼·탭은 진한 방 색 채우기 그대로 */
   html{--틀진하기:18%}
   @media (prefers-color-scheme: dark){ html{--틀진하기:25%} }
+  html.dk{--틀진하기:25%}
   html[data-room]{--틀색:color-mix(in srgb,var(--방틀) var(--틀진하기),var(--bg0))}
   .top,.bot{background:var(--틀색,var(--bg))}
   body{padding-bottom:var(--botH,100px)}
@@ -583,7 +601,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '43차';
+  const HR_UI = '44차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -2055,7 +2073,7 @@ function loadGoogleButton() {
   const draw = () => {
     try {
       google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: true, use_fedcm_for_prompt: true });
-      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      const dark = window.FORCE_DARK || matchMedia('(prefers-color-scheme: dark)').matches;
       $('gBtn').textContent = '';
       google.accounts.id.renderButton($('gBtn'), { theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 260 });
     } catch (e) { $('gBtn').textContent = '구글 로그인 버튼을 띄우지 못했어요. 숫자 코드로 들어가 주세요.'; }
@@ -2086,7 +2104,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '43차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '44차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
