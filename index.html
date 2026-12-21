@@ -21,15 +21,6 @@
   // 18차: 화면 코드에 오류가 나면 내용을 적어 두었다가 알림에 보여 줌(휴대폰에서도 원인을 볼 수 있게)
   window.JS_ERRS = [];
   window.addEventListener('error', e => { window.JS_ERRS.push((e.message || '오류') + ' · ' + (e.lineno || '?') + '줄'); });
-  // 44차: 삼성 인터넷은 기기 설정이 어두워도 앱에 '밝게'라고 알려 주고, 밝은 화면을 자기 방식으로 억지로 어둡게 바꿈
-  //   (흰 카드가 중간 회색이 되고 방 색이 씻겨 나감). 그래서 삼성 인터넷에서는 처음부터 앱의 어두운 디자인(html.dk)을 쓰고,
-  //   color-scheme을 'dark'로만 알려서 삼성 인터넷이 다시 바꾸지 않게 함. 다른 브라우저는 기기 설정을 따름.
-  window.FORCE_DARK = /SamsungBrowser/i.test(navigator.userAgent);
-  if (window.FORCE_DARK) {
-    document.documentElement.classList.add('dk');
-    document.querySelectorAll('meta[name="color-scheme"]').forEach(m => m.content = 'only light');   // 45차: 'dark'로 알려도 또 바꿔서(바탕이 새까매짐) → '손대지 마' 표시인 only light
-    document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = '#1c1d20'; m.removeAttribute('media'); });
-  }
 </script>
 <!--
   교무수첩 — 수업 방 화면 (Index.html) · 18차 (맨 위 [수업][우리반] 방 전환 줄, 마지막에 쓴 방으로 열림. 우리반 방 화면은 Homeroom.html — 서버가 body 안의 HOMEROOM 표시 자리에 끼워 넣음. 17차: 날짜별 '결과만' 기본, 교시 묶음마다 '나이스 모두' 버튼으로 결과 나이스 체크를 한 번에. 16차: 반 타원 '2-11 확통', 수업 줄에 '확통 · 23명 · 2-7', 비고 '전출' 학생 제외는 서버에서, 날짜별 기록은 늦은 교시가 위로. 15차: '학생별' 탭: 반 학생의 발표·칭찬·메모 횟수와 전체 내용, 반 고르기 패널 맨 아래 버전 표시, 날짜별 수업 상자에 '일정 확인' 시각. 14차: 위 줄에 '출결 확인' 버튼. 13차: 알림을 엄지 닿는 화면 가운데로. 12차: 날짜별 위 줄 넘침·바탕 끊김·‹ › 크기, 저장본 동기화·오프라인 재시도·지우기 경합 수정)
@@ -48,6 +39,7 @@
     --결과진함:#7E4F22; --결과옅음:#F8F0E6; --결과테:#E6D2BA;
     /* 23차: 방 색. 수업 방 = 푸른색(발표), 우리반 방 = 갈색(메모). --accent는 글씨용, --방색은 채우는 버튼용 */
     --방색:var(--발표); --발표테:#BCD0DE;
+    --발표글:#3F6F8F; --칭찬글:#4E7D79;   /* 46차: 테두리 버튼 글씨용(어두운 모드에선 밝게) */
   }
   html[data-room="hr"]{--accent:#6E5E50; --방색:var(--메모)}
   /* 어두운 모드(휴대폰·브라우저 설정이 어두울 때). 유형 4색은 밝은 모드와 똑같이 씀 */
@@ -56,20 +48,10 @@
       --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
       --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
       --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
+      --발표글:#86AECB; --칭찬글:#8DBDB8;
     }
     html[data-room="hr"]{--accent:#C4B19E}
   }
-  /* 44차: 삼성 인터넷이면 위 어두운 색을 늘 씀(맨 위 script가 html에 dk를 붙임). 위 블록과 값을 같이 고칠 것 */
-  html.dk{
-    color-scheme:only light;   /* 45차: 삼성 인터넷이 색을 다시 바꾸지 않게. 색은 아래 어두운 값으로 직접 칠함 */
-    --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
-    --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
-    --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
-  }
-  html.dk[data-room="hr"]{--accent:#C4B19E}
-  /* 45차: 'only light'라서 입력칸 기본 바탕이 흰색이 됨 → 어두운 색으로(우선순위 0이라 다른 칸 모양은 그대로) */
-  :where(html.dk) :where(input,textarea,select){background-color:var(--card);color:var(--ink)}
-  html.dk input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
   /* 43차(사용자 "바로 작업해"): 가운데 바탕·카드·학생 창도 방 색을 살짝 섞음 — 바탕 5%, 카드 8%, 아래 창 10%.
      사진과 결과·메모·발표·칭찬 버튼 색은 그대로(뜻을 구분하는 색이라 바탕은 10%를 넘기지 않음) */
   :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--발표)}
@@ -114,7 +96,6 @@
      가운데 사진·목록 바탕은 그대로. 고른 방 버튼·탭은 진한 방 색 채우기 그대로 */
   html{--틀진하기:18%}
   @media (prefers-color-scheme: dark){ html{--틀진하기:25%} }
-  html.dk{--틀진하기:25%}
   html[data-room]{--틀색:color-mix(in srgb,var(--방틀) var(--틀진하기),var(--bg0))}
   .top,.bot{background:var(--틀색,var(--bg))}
   body{padding-bottom:var(--botH,100px)}
@@ -133,7 +114,7 @@
   .chip{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:7px 12px;font-weight:600;white-space:nowrap}
   .chip small{font-weight:400;color:var(--sub);margin-left:4px}
   .grow{flex:1}
-  .lesson{padding:0 6px 8px;font-size:14px;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lesson{padding:3px 6px 6px;font-size:14px;color:var(--accent);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lesson.none{color:var(--sub);font-weight:400}
   .icon{width:44px;height:44px;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:17px}
   /* 수업 기록 화면 위 줄: '교시'·'반' 타원과 새로고침 원을 같은 높이(38px)로. ↻ 글씨 크기는 그대로 */
@@ -292,6 +273,9 @@
   /* 원·날짜 타원·전체/결과만은 수업 기록 화면 위 줄처럼 모두 38px 높이, ‹ › 기호는 원에 맞게 크게 */
   #barDay .icon{width:38px;height:38px;font-size:30px;line-height:1;font-weight:300;padding:0 0 4px;
     display:flex;align-items:center;justify-content:center}
+  /* 46차: 크롬이 날짜 칸을 '12/22/2026'+달력 그림으로 그림 → 글자 '12/22(화)'만 보이고, 위에 투명한 날짜 칸을 겹쳐 누르면 달력이 뜸 */
+  #barDay .dayLbl{position:relative;flex:1 1 0;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;font-size:15px}
+  #barDay .dayLbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0}
   #barDay input[type=date]{flex:1 1 0;min-width:0;width:0;height:38px;padding:0 8px;font-size:14px}
   #barDay .seg{flex:none;height:38px;align-items:stretch}
   #barDay .seg button{padding:0 8px}
@@ -337,7 +321,7 @@
   </div>
   <div class="bar" id="barDay" style="display:none">
     <button class="icon" onclick="moveDay(-1)" aria-label="전날">‹</button>
-    <input type="date" id="dayInput" onchange="loadDay(this.value)">
+    <label class="chip dayLbl"><span id="dayTxt"></span><input type="date" id="dayInput" onchange="loadDay(this.value)"></label>
     <button class="icon" onclick="moveDay(1)" aria-label="다음날">›</button>
     <div class="seg">
       <button id="fAll" onclick="setFilter('all')">전체</button>
@@ -543,6 +527,21 @@
   .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
   .hr-nseg{margin:6px 3px 2px}
   .hr-nseg button{flex:1}
+  /* 46차 디자인 정리(크롬 기준 점검) — 삼성 인터넷이 색을 바꾸던 때 맞춘 것들을 다시 맞춤 */
+  /* ① 창(아래에서 올라오는 패널) 안 버튼: 속을 창 바탕과 같게(어두운 모드에서 구멍처럼 보이던 것) */
+  .sheet :is(.hr-opts,.hr-flags,.hr-pick,.hr-sub,.hr-date) button:not(.on){background:transparent}
+  .hr-rb button.b{color:var(--발표글)}
+  /* ① 이동 버튼(상담 · 학생 카드 › · ‹ 출결 기록) = 같은 회색 채움. 상담은 글씨만 파랑 */
+  .hr-link,.hr-csb{background:var(--soft);border-color:transparent}
+  .hr-csb{color:var(--발표글)}
+  /* ① 전화·문자: 작게, 테두리형 */
+  .hr-tel a{min-width:48px;height:32px;border-radius:16px;background:transparent;border:1px solid var(--발표);color:var(--발표글)}
+  .hr-tel a.sms{background:transparent;border-color:var(--칭찬);color:var(--칭찬글)}
+  /* ② 학생부 '기록 없음' 줄: 갈색 바탕 대신 일반 카드, 글씨만 흐린 갈색 */
+  .hr-rs.none{border-color:var(--line);background:var(--card)}
+  .hr-rs.none .h small{color:var(--결과진함);opacity:.8}
+  /* ④ 조종례 체크 칸: 경고색 테두리 → 차분한 회색, 체크되면 갈색 채움(그대로) */
+  .hr-jl .ck{border-color:var(--sub)}
 </style>
 
 <div class="top">
@@ -605,7 +604,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '45차';
+  const HR_UI = '46차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -2077,7 +2076,7 @@ function loadGoogleButton() {
   const draw = () => {
     try {
       google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogle, auto_select: true, use_fedcm_for_prompt: true });
-      const dark = window.FORCE_DARK || matchMedia('(prefers-color-scheme: dark)').matches;
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
       $('gBtn').textContent = '';
       google.accounts.id.renderButton($('gBtn'), { theme: dark ? 'filled_black' : 'outline', size: 'large', text: 'signin_with', shape: 'pill', locale: 'ko', width: 260 });
     } catch (e) { $('gBtn').textContent = '구글 로그인 버튼을 띄우지 못했어요. 숫자 코드로 들어가 주세요.'; }
@@ -2108,7 +2107,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '45차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '46차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
@@ -2256,7 +2255,7 @@ async function startOnce(quiet) {
     if (quiet) return false;   // 뒤에서 조용히 새로 받다가 실패한 건 무시(화면은 그대로 사용 가능)
     $('viewRec').innerHTML = `<div class="load">불러오지 못했습니다.<br>${esc(e && e.message)}<br><br>
       ① 인터넷 연결을 확인하고 ↻ 또는 페이지 새로고침을 해 주세요.<br>
-      ② 휴대폰은 <b>삼성 인터넷</b>으로 여세요. (크롬에 구글 계정이 여러 개면 기본 계정이 시트 주인이 아닐 때 실패합니다)</div>`;
+      ② 휴대폰은 크롬에서 설치한 <b>T'PLAN 앱</b>으로 여세요. (로그인 창에서 시트 주인 계정을 골라야 합니다)</div>`;
     return false;
   }
 }
@@ -2711,6 +2710,7 @@ function loadDay(date) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) date = S.data.today;   // 날짜 칸을 지웠을 때
   S.dayDate = date;
   $('dayInput').value = date;
+  { const d = new Date(date + 'T00:00:00'); $('dayTxt').textContent = (d.getMonth() + 1) + '/' + d.getDate() + '(' + '일월화수목금토'[d.getDay()] + ')'; }
   renderDay();
 }
 function moveDay(n) {

@@ -183,6 +183,21 @@
   .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
   .hr-nseg{margin:6px 3px 2px}
   .hr-nseg button{flex:1}
+  /* 46차 디자인 정리(크롬 기준 점검) — 삼성 인터넷이 색을 바꾸던 때 맞춘 것들을 다시 맞춤 */
+  /* ① 창(아래에서 올라오는 패널) 안 버튼: 속을 창 바탕과 같게(어두운 모드에서 구멍처럼 보이던 것) */
+  .sheet :is(.hr-opts,.hr-flags,.hr-pick,.hr-sub,.hr-date) button:not(.on){background:transparent}
+  .hr-rb button.b{color:var(--발표글)}
+  /* ① 이동 버튼(상담 · 학생 카드 › · ‹ 출결 기록) = 같은 회색 채움. 상담은 글씨만 파랑 */
+  .hr-link,.hr-csb{background:var(--soft);border-color:transparent}
+  .hr-csb{color:var(--발표글)}
+  /* ① 전화·문자: 작게, 테두리형 */
+  .hr-tel a{min-width:48px;height:32px;border-radius:16px;background:transparent;border:1px solid var(--발표);color:var(--발표글)}
+  .hr-tel a.sms{background:transparent;border-color:var(--칭찬);color:var(--칭찬글)}
+  /* ② 학생부 '기록 없음' 줄: 갈색 바탕 대신 일반 카드, 글씨만 흐린 갈색 */
+  .hr-rs.none{border-color:var(--line);background:var(--card)}
+  .hr-rs.none .h small{color:var(--결과진함);opacity:.8}
+  /* ④ 조종례 체크 칸: 경고색 테두리 → 차분한 회색, 체크되면 갈색 채움(그대로) */
+  .hr-jl .ck{border-color:var(--sub)}
 </style>
 
 <div class="top">
@@ -245,7 +260,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '45차';
+  const HR_UI = '46차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
