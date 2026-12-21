@@ -27,7 +27,7 @@
   window.FORCE_DARK = /SamsungBrowser/i.test(navigator.userAgent);
   if (window.FORCE_DARK) {
     document.documentElement.classList.add('dk');
-    document.querySelectorAll('meta[name="color-scheme"]').forEach(m => m.content = 'dark');
+    document.querySelectorAll('meta[name="color-scheme"]').forEach(m => m.content = 'only light');   // 45차: 'dark'로 알려도 또 바꿔서(바탕이 새까매짐) → '손대지 마' 표시인 only light
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = '#1c1d20'; m.removeAttribute('media'); });
   }
 </script>
@@ -61,12 +61,15 @@
   }
   /* 44차: 삼성 인터넷이면 위 어두운 색을 늘 씀(맨 위 script가 html에 dk를 붙임). 위 블록과 값을 같이 고칠 것 */
   html.dk{
-    color-scheme:dark;
+    color-scheme:only light;   /* 45차: 삼성 인터넷이 색을 다시 바꾸지 않게. 색은 아래 어두운 값으로 직접 칠함 */
     --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
     --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
     --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
   }
   html.dk[data-room="hr"]{--accent:#C4B19E}
+  /* 45차: 'only light'라서 입력칸 기본 바탕이 흰색이 됨 → 어두운 색으로(우선순위 0이라 다른 칸 모양은 그대로) */
+  :where(html.dk) :where(input,textarea,select){background-color:var(--card);color:var(--ink)}
+  html.dk input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1)}
   /* 43차(사용자 "바로 작업해"): 가운데 바탕·카드·학생 창도 방 색을 살짝 섞음 — 바탕 5%, 카드 8%, 아래 창 10%.
      사진과 결과·메모·발표·칭찬 버튼 색은 그대로(뜻을 구분하는 색이라 바탕은 10%를 넘기지 않음) */
   :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--발표)}
@@ -233,6 +236,7 @@
   .stuSum b{color:var(--accent);font-size:15px}   /* 28차: 발표 0회 띠와 같은 푸른 계열로 통일 (전엔 갈색·주황) */
   .srow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);
     margin:0 0 5px;border-radius:10px;padding:5px 10px 5px 6px;border:1px solid var(--line);border-left:4px solid var(--line)}
+  .list > .srow:nth-child(even){background:color-mix(in srgb,var(--ink) 6%,var(--card))}   /* 45차: 줄 순서로 번갈아 살짝 밝게(사용자 요청) */
   .srow.zero{border-left-color:var(--발표)}        /* 발표 0회: 왼쪽 띠 = [수업] 버튼 바탕색 (28차, 전엔 갈색) */
   .srow .ph{width:38px;flex:none;border-radius:5px}
   .srow .nm2{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -458,7 +462,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '44차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '45차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
