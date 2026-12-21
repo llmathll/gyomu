@@ -30,8 +30,8 @@
 <style>
   :root{
     color-scheme:light dark;
-    --bg:#f6f5f2; --card:#fff; --ink:#1f2328; --sub:#6b7280; --line:#e5e2dc; --accent:#3F6F8F;
-    --soft:#eceae5; --on:#fff; --phbg:#e9e6e0; --sheet:#fff;
+    --bg0:#f6f5f2; --card0:#fff; --ink:#1f2328; --sub:#6b7280; --line:#e5e2dc; --accent:#3F6F8F;
+    --soft:#eceae5; --on:#fff; --phbg:#e9e6e0; --sheet0:#fff;
     /* 유형별 색 — 날짜별 화면과 학생 칸에서 같은 색을 씁니다 */
     /* 빨강 없이 두 색 계열(시안 C). --결과진함은 경고 글씨·띠용 */
     --결과:#B5763A; --메모:#8C7B6B;     /* 윗줄: 갈색 계열 */
@@ -44,11 +44,20 @@
   /* 어두운 모드(휴대폰·브라우저 설정이 어두울 때). 유형 4색은 밝은 모드와 똑같이 씀 */
   @media (prefers-color-scheme: dark){
     :root{
-      --bg:#1c1d20; --card:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
-      --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet:#33363b;
+      --bg0:#1c1d20; --card0:#2a2c30; --ink:#ecebe8; --sub:#a3a7ad; --line:#3b3e44; --accent:#86AECB;
+      --soft:#3f4248; --on:#4d5158; --phbg:#3a3d42; --sheet0:#33363b;
       --결과진함:#E3AE72; --결과옅음:#3a2f22; --결과테:#5c4731; --발표테:#3a5266;
     }
     html[data-room="hr"]{--accent:#C4B19E}
+  }
+  /* 43차(사용자 "바로 작업해"): 가운데 바탕·카드·학생 창도 방 색을 살짝 섞음 — 바탕 5%, 카드 8%, 아래 창 10%.
+     사진과 결과·메모·발표·칭찬 버튼 색은 그대로(뜻을 구분하는 색이라 바탕은 10%를 넘기지 않음) */
+  :root{--bg:var(--bg0); --card:var(--card0); --sheet:var(--sheet0); --방틀:var(--발표)}
+  html[data-room="hr"]{--방틀:var(--메모)}
+  html[data-room]{
+    --bg:color-mix(in srgb,var(--방틀) 5%,var(--bg0));
+    --card:color-mix(in srgb,var(--방틀) 8%,var(--card0));
+    --sheet:color-mix(in srgb,var(--방틀) 10%,var(--sheet0));
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   /* 바탕색은 html 한 곳에만 칠함. body에도 칠하면 삼성 인터넷 어두운 모드가 둘을 서로 다른 색으로 바꿔서,
@@ -85,8 +94,7 @@
      가운데 사진·목록 바탕은 그대로. 고른 방 버튼·탭은 진한 방 색 채우기 그대로 */
   html{--틀진하기:18%}
   @media (prefers-color-scheme: dark){ html{--틀진하기:25%} }
-  html[data-room="class"]{--틀색:color-mix(in srgb,var(--발표) var(--틀진하기),var(--bg))}
-  html[data-room="hr"]{--틀색:color-mix(in srgb,var(--메모) var(--틀진하기),var(--bg))}
+  html[data-room]{--틀색:color-mix(in srgb,var(--방틀) var(--틀진하기),var(--bg0))}
   .top,.bot{background:var(--틀색,var(--bg))}
   body{padding-bottom:var(--botH,100px)}
   html.kb .bot{display:none}          /* 화면 속 입력칸에 글을 쓰는 동안은 키보드 위로 따라 올라오지 않게 숨김 */
@@ -575,7 +583,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '42차';
+  const HR_UI = '43차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -2078,7 +2086,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '42차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '43차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
