@@ -77,17 +77,19 @@
   .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
   .tabs{display:flex}
   /* 40차: 탭 줄·버튼 줄을 화면 아래(.bot)로 옮김 → 엄지로 누르기 편하게. 맨 아래가 탭, 그 위가 교시·반·↻ 줄.
-     선택 표시(색 띠)는 탭 위쪽에(사용자 선택 '윗선'). 위(.top)에는 [T'PLAN | 수업 | 우리반]만 남음 */
+     선택 표시는 41차부터 색 채우기. 위(.top)에는 [T'PLAN | 수업 | 우리반]만 남음 */
   .bot{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-top:1px solid var(--line);
     padding-bottom:env(safe-area-inset-bottom)}
   .bot .bar{padding:6px 3px 4px}
   body{padding-bottom:var(--botH,100px)}
   html.kb .bot{display:none}          /* 화면 속 입력칸에 글을 쓰는 동안은 키보드 위로 따라 올라오지 않게 숨김 */
   html.kb body{padding-bottom:0}
-  .tabs button{flex:1;padding:10px 0 9px;font-weight:600;color:var(--sub);border-top:3px solid transparent}   /* 29차: 약 42px */
-  .tabs button.on{color:var(--ink);border-top-color:var(--accent)}
-  #roomClass .tabs button.on{border-top-color:var(--발표)}
-  #roomHr .tabs button.on{border-top-color:var(--메모)}
+  /* 41차(사용자 선택 '채움색'): 선 대신 고른 탭을 방 색으로 채움 — 위 [수업|우리반] 버튼과 같은 모양(높이 40px, 둥근 모서리) */
+  .tabs{gap:4px;padding:4px 3px 6px}
+  .tabs button{flex:1;height:40px;padding:0;border-radius:9px;font-weight:600;color:var(--sub);white-space:nowrap}
+  .tabs button.on{color:#fff;background:var(--accent)}
+  #roomClass .tabs button.on{background:var(--발표)}
+  #roomHr .tabs button.on{background:var(--메모)}
   /* 40차: 맨 위 왼쪽 앱 이름표. 누르면 노션 '오늘과 내일'(안드로이드는 노션 앱) */
   .brand{flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 0 4px;color:var(--ink);text-decoration:none;font-weight:800;font-size:15px;letter-spacing:.3px}
   .brand img{width:26px;height:26px;border-radius:7px}
@@ -566,7 +568,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '40차';
+  const HR_UI = '41차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -2069,7 +2071,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '40차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '41차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
