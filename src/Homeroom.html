@@ -42,6 +42,9 @@
   /* 증빙 안 낸 학생 상자 */
   .hr-owe{margin:7px 8px 0;background:var(--결과옅음);border-radius:12px;padding:6px 12px 3px}
   .hr-owe h5{margin:0;font-size:13px;line-height:1.3;color:var(--결과진함)}
+  /* 48차: 3건이 넘으면 접음. 제목 줄 오른쪽 [N건 더 보기 ▾]·[접기 ▴] (줄 높이는 그대로 두고 누르는 넓이만 넉넉하게) */
+  .hr-owe h5.fold{display:flex;align-items:center;justify-content:space-between}
+  .hr-owe h5 button{font-size:13px;font-weight:700;color:var(--accent);height:34px;margin:-9px -6px;padding:0 6px;white-space:nowrap}
   .hr-oweRow{display:flex;align-items:center;gap:8px;padding:3px 0;border-top:1px solid var(--선)}
   .hr-oweRow:first-of-type{border-top:0}
   .hr-oweRow .tx{flex:1;min-width:0;min-height:32px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -223,7 +226,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '47차';
+  const HR_UI = '48차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -251,6 +254,7 @@ window.HR = (function () {
     att: [],          // 출결 (휴대폰이 들고 있으면서 화면을 바로 그림)
     tab: 'today', mon: '', filt: 'all',
     loadedAt: 0, fromCache: false, inited: false,
+    open: {},         // 48차: 오늘 탭에서 펼쳐 둔 상자 {owe:true, pt:true}
     gone: new Map(),  // 방금 지운 줄 → 지운 시각
     notes: [],        // 19차: 행발·메모 기록 (34차 탭 이름)
     pts: [],          // 19차: 상벌점 메모
@@ -490,18 +494,27 @@ window.HR = (function () {
     return H.att.filter(owe).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   }
 
+  // 48차(사용자 "작업해"): 오늘 탭의 미증빙·상벌점 상자는 3건까지만 보이고 나머지는 접음 → 사진이 아래로 밀리지 않게.
+  //   미증빙은 오래된 것이 먼저라, 접혀 있어도 가장 급한 3건이 보임. 다른 탭에 갔다 오면 다시 접힘.
+  const FOLD = 3;
+  function foldBox(key, cls, title, list, row) {
+    if (!list.length) return '';
+    const more = list.length - FOLD, open = !!H.open[key];
+    const btn = more > 0 ? `<button onclick="HR.fold('${key}')" aria-expanded="${open}">${open ? '접기 ▴' : `${more}건 더 보기 ▾`}</button>` : '';
+    return `<div class="hr-owe ${cls}"><h5 class="${btn ? 'fold' : ''}"><span>${title}</span>${btn}</h5>${(open ? list : list.slice(0, FOLD)).map(row).join('')}</div>`;
+  }
   // 오늘 탭: 미증빙 알림 → 상벌점 → 오늘 출결 → 사진 격자 (22차: 일정·칠판·제출물은 모아보기로)
   function renderToday() {
     const today = localYMD();
     const ow = oweList();
-    const owHtml = ow.length ? `<div class="hr-owe"><h5>미증빙 ${ow.length}건 · 받으면 [받음]</h5>${ow.map(r => {
+    const owHtml = foldBox('owe', '', `미증빙 ${ow.length}건 · 받으면 [받음]`, ow, r => {
       const s = stu(r.id);
       return `<div class="hr-oweRow"><button class="tx" onclick="HR.rec(${r.k})"><b>${s ? noOf(s) + ' ' : ''}${esc(r.name)}</b>
         <small>${md(r.date)} ${esc(lab(r))}</small></button>
         <button class="hr-got" onclick="HR.got(${r.k})">받음</button></div>`;
-    }).join('')}</div>` : '';
+    });
     const pOpen = H.pts.filter(p => !p.done).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.k - b.k);
-    const ptHtml = pOpen.length ? `<div class="hr-owe pt"><h5>시스템에 안 넣은 상벌점 ${pOpen.length}건 · 넣으면 [넣음]</h5>${pOpen.map(ptRow).join('')}</div>` : '';
+    const ptHtml = foldBox('pt', 'pt', `시스템에 안 넣은 상벌점 ${pOpen.length}건${pOpen.length > FOLD ? '' : ' · 넣으면 [넣음]'}`, pOpen, ptRow);
     const td = H.att.filter(r => r.date === today);
     // 47차: 출결이 없으면 이 줄을 비움(제목 줄에 '오늘 출결 기록 없음'이 이미 보임) → 사진이 더 위로
     const tdHtml = td.length ? `<div class="hr-todayLine">${td.map(r =>
@@ -1508,7 +1521,7 @@ window.HR = (function () {
 
   // ── 탭 바꾸기 ──
   function tab(t) {
-    H.tab = t;
+    H.tab = t; H.open = {};
     [['today', 'Today'], ['att', 'Att'], ['jjr', 'Jjr'], ['stu', 'Stu'], ['sum', 'Sum']].forEach(([k, n]) => {
       $('hrTab' + n).classList.toggle('on', t === k);
       $('hrBar' + n).style.display = t === k ? '' : 'none';
@@ -1580,6 +1593,7 @@ window.HR = (function () {
       render();
     },
     filt: f => { H.filt = f; render(); },
+    fold: k => { H.open[k] = !H.open[k]; render(); },   // 48차
     // 19차
     write: (id, k, fromPanel) => { const d = fromPanel ? P.date : ''; if ($('sheet').classList.contains('open')) hideSheet(); openWrite(id, k, d); },
     wk: pickKind, wsave: saveWrite,
