@@ -385,6 +385,8 @@
   23차: 색 통일 — [조종례] 버튼, 끝난 것 표시([받음]·[넣음], 증빙 ✓, 증빙 제출·나이스 처리 켬, 제출물 낸 칸), 출결 입력 교시 고른 칸을 파랑 → 갈색(--메모).
   47차(사용자 선택): 방 색 갈색 → 보라(--우리반 = --방색). 제목 줄은 위로, ↻는 맨 아래 줄 오른쪽 끝으로. 버튼은 채움/옅은 채움/회색 채움 세 단계(Index.html 설명 참고).
    주황갈색(--결과)은 출결·미증빙·안 냄처럼 '챙길 것'에만 씀.
+  49차: 조종례 탭에서 ‹ › 로 지난 기록(최근 14일, 보기만)·미리 쓴 앞날 보기, [＋ 쓰기]로 앱에서 바로 쓰기(오늘~앞날).
+   앱에서 쓴 줄(출처 '앱')은 ✎로 고치기·지우기. 노션 '전달사항(조종례)' 누적 기록에는 예약 작업(07:59·15:00)이 옮겨 적음.
 -->
 <div id="roomHr" style="display:none">
 <style>
@@ -514,6 +516,17 @@
   .hr-jl.on .ck{background:var(--방색);border-color:var(--방색)}
   .hr-jl.on .t{color:var(--sub);text-decoration:line-through}
   .hr-jl .t{flex:1;min-width:0;white-space:pre-wrap;word-break:break-all}
+  /* 49차: 줄 + 오른쪽 ✎(앱에서 쓴 줄) */
+  .hr-jw{display:flex;align-items:center;gap:6px;border-top:1px solid var(--선)}
+  .hr-jw:first-of-type{border-top:0}
+  .hr-jw .hr-jl{flex:1;min-width:0;border-top:0}
+  .hr-jw .hr-x{height:38px}
+  .hr-jl.see .ck{border-color:transparent;color:var(--sub);background:none}
+  .hr-jl.see.on .t{text-decoration:none;color:var(--ink)}
+  .hr-jgo{display:flex;align-items:center;width:calc(100% - 16px);margin:8px 8px 0;min-height:42px;padding:0 12px;border-radius:12px;background:var(--옅은);color:var(--accent);font-size:14px;font-weight:700;text-align:left}
+  .hr-jgo span{flex:1}
+  #hrBarJjr .icon:disabled{opacity:.3}
+  #hrJfD button{font-size:14px;padding:0;white-space:nowrap}
   .hr-nseg{margin:8px 8px 0}
   .hr-nseg button{flex:1}
   #roomHr .srow.zero{box-shadow:inset 3px 0 0 var(--결과)}   /* 학생 명단 왼쪽 띠 = 증빙 안 낸 출결 있음 */
@@ -535,7 +548,10 @@
     </div>
   </div>
   <div class="bar" id="hrBarJjr" style="display:none">
+    <button class="icon" id="hrJPrev" onclick="HR.jday(-1)" aria-label="앞 날짜 조종례">‹</button>
     <div class="ttl" id="hrJjrTitle"><b>조종례</b></div>
+    <button class="icon" id="hrJNext" onclick="HR.jday(1)" aria-label="다음 날짜 조종례">›</button>
+    <button class="act" onclick="HR.jnew()" title="조례·종례·개인전달 쓰기">＋ 쓰기</button>
   </div>
   <div class="bar" id="hrBarSum" style="display:none">
     <div class="seg">
@@ -577,7 +593,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '48차';
+  const HR_UI = '49차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -611,6 +627,8 @@ window.HR = (function () {
     pts: [],          // 19차: 상벌점 메모
     nf: 'all',        // 기록 목록 보기(25차: 모아보기 [기록]): all·행발·메모·pt (33차)
     jEdit: new Map(), // 25차: 앱에서 바꾼 조종례 전달 체크 (줄번호 → {v, t}) — 새로 받은 자료에 덮이지 않게
+    jDay: '',         // 49차: 조종례 탭에서 보는 날짜 ('' = 오늘)
+    jOps: [],         // 49차: 앱에서 쓴·고친·지운 조종례 — 그 사이 받은 서버 자료에 다시 입힘 [{t:끝난 시각, run}]
     jHalf: '',        // 25차: 마지막으로 그린 때가 오전(조례)인지 오후(종례)인지
     cardId: '',       // 지금 열린 학생 카드
     subs: [],         // 20차: 제출물 [{k,row,title,due,got:{이름:true}, dirty, timer}]
@@ -657,7 +675,7 @@ window.HR = (function () {
   function saveCache() {
     if (!H.data || H.fromCache) return;
     try {
-      const d = Object.assign({}, H.data, { subs: subsOut(), att: H.att.filter(r => r.row).map(toArr),
+      const d = Object.assign({}, H.data, { jjr: jjrAll().filter(r => r[0] > 0), subs: subsOut(), att: H.att.filter(r => r.row).map(toArr),
         notes: H.notes.filter(r => r.row).map(noteArr), pts: H.pts.filter(r => r.row).map(ptArr) });
       localStorage.setItem(HCKEY, JSON.stringify(d));
     } catch (e) {}
@@ -719,6 +737,8 @@ window.HR = (function () {
       const d = await run('getHomeroomData');
       // 25차: 받는 사이 앱에서 누른 조종례 체크는 휴대폰 쪽을 따름
       (d.jjr || []).forEach(r => { const e = H.jEdit.get(r[0]); if (e && e.t >= t0) r[4] = e.v; });
+      H.jOps = H.jOps.filter(o => o.t >= t0);
+      H.jOps.forEach(o => { d.jjr = o.run(d.jjr || []); });
       H.data = d; H.fromCache = false;
       merge(d.att, t0);
       mergeX('notes', d.notes || [], toNote, ['text'], t0);
@@ -1337,33 +1357,174 @@ window.HR = (function () {
   const jjrHalf = () => new Date().getHours() < JJR_NOON ? 'am' : 'pm';
   const jjrAll = () => ((H.data && H.data.jjr) || []);
   const isNoMsg = t => /^전달\s*내용\s*없음$/.test(String(t).trim());
-  function jjrSec(title, kind, list, emptyMsg) {
+  // mode: now = 오늘(누르면 전달 ✓) / old = 지난 기록(보기만) / pre = 미리 쓴 앞날(누르면 고치기)
+  function jjrSec(title, kind, list, emptyMsg, mode) {
     const real = list.filter(r => !isNoMsg(r[3]));
     const done = real.filter(r => r[4]).length;
     let n = 0, body;
     if (!list.length) body = `<div class="mini" style="margin:0 0 6px">${emptyMsg}</div>`;
     else if (!real.length) body = '<div class="mini" style="margin:0 0 6px">전달내용 없음</div>';
-    else body = real.map(r => `<button class="hr-jl ${r[4] ? 'on' : ''}" onclick="HR.jjr(${r[0]})"><span class="ck">${r[4] ? '✓' : ''}</span>
-      <span class="t">${kind !== '개인' ? `<b>${++n}.</b> ` : ''}${esc(r[3])}</span></button>`).join('');
-    return `<div class="hr-box hr-jjr ${kind === '개인' ? 'pv' : ''}"><h5><span>${title}${real.length ? `<small>${done}/${real.length} 전달</small>` : ''}</span></h5>${body}</div>`;
+    else body = real.map(r => {
+      const wait = r[0] < 0, mine = r[5] === '앱' && !wait;
+      const txt = `<span class="t">${kind !== '개인' ? `<b>${++n}.</b> ` : ''}${esc(r[3])}</span>`;
+      const main = mode === 'now' && !wait ? `<button class="hr-jl ${r[4] ? 'on' : ''}" onclick="HR.jjr(${r[0]})"><span class="ck">${r[4] ? '✓' : ''}</span>${txt}</button>`
+        : mode === 'old' ? `<div class="hr-jl see ${r[4] ? 'on' : ''}"><span class="ck">${r[4] ? '✓' : '–'}</span>${txt}</div>`
+        : `<div class="hr-jl">${txt}</div>`;
+      const side = wait ? '<small class="mini" style="margin:0;flex:none">저장 중</small>'
+        : mine && mode !== 'old' ? `<button class="hr-x" onclick="HR.jedit(${r[0]})" aria-label="고치기">✎</button>` : '';
+      return `<div class="hr-jw">${main}${side}</div>`;
+    }).join('');
+    const cnt = !real.length ? '' : mode === 'pre' ? `<small>${real.length}줄</small>` : `<small>${done}/${real.length} 전달</small>`;
+    return `<div class="hr-box hr-jjr ${kind === '개인' ? 'pv' : ''}"><h5><span>${title}${cnt}</span></h5>${body}</div>`;
+  }
+  // 49차: ‹ ›로 갈 수 있는 날짜 = 기록이 있는 날 + 오늘
+  const jjrDays = () => [...new Set(jjrAll().map(r => r[1]).concat(localYMD()))].sort();
+  const jjrDay = () => H.jDay || localYMD();
+  function moveJjr(n) {
+    const ds = jjrDays(), cur = jjrDay();
+    const to = n < 0 ? ds.filter(d => d < cur).pop() : ds.find(d => d > cur);
+    if (!to) return;
+    H.jDay = to === localYMD() ? '' : to;
+    window.scrollTo(0, 0); render();
   }
   function renderJjr() {
-    const today = localYMD(), dow = new Date(today + 'T12:00:00').getDay(), half = jjrHalf();
-    const t = jjrAll().filter(r => r[1] === today);
-    const of = k => t.filter(r => r[2] === k).sort((a, b) => a[0] - b[0]);
+    const today = localYMD(), day = jjrDay(), mode = day === today ? 'now' : day < today ? 'old' : 'pre';
+    const dow = new Date(day + 'T12:00:00').getDay(), half = jjrHalf(), ds = jjrDays();
+    const t = jjrAll().filter(r => r[1] === day);
+    const of = k => t.filter(r => r[2] === k).sort((a, b) => (a[0] < 0) - (b[0] < 0) || Math.abs(a[0]) - Math.abs(b[0]));
     H.jHalf = half;
+    $('hrJPrev').disabled = !ds.some(d => d < day);
+    $('hrJNext').disabled = !ds.some(d => d > day);
     const todo = t.filter(r => !isNoMsg(r[3]));
-    $('hrJjrTitle').innerHTML = ttl(`${half === 'am' ? '조례' : '종례'} · ${md(today)}`, todo.length ? `전달 ${todo.filter(r => r[4]).length}/${todo.length}` : '오늘 전달할 내용 없음');
-    let html = '';
-    if (!t.length && (dow === 0 || dow === 6)) html = '<div class="hr-box"><div class="mini" style="margin:4px 0 6px">주말이라 조종례가 없어요</div></div>';
-    else {
-      const jo = jjrSec('조례', '조례', of('조례'), '아직 안 들어왔어요 · 아침 07:59 작업이 노션 조례를 옮겨 와요 (↻로 다시 받기)<br>늦게 적었으면 Claude에게 \'지금 적은 조례 내용 추가해 줘\'');
-      const pv = of('개인').length ? jjrSec('🔒 개인전달', '개인', of('개인'), '') : '';
-      html = half === 'am' ? jo + pv
-        : jjrSec('종례', '종례', of('종례'), '아직 안 들어왔어요 · 오후 3시 작업이 노션 종례를 옮겨 와요 (↻로 다시 받기)') + jo + pv;
+    const ok = `전달 ${todo.filter(r => r[4]).length}/${todo.length}`;
+    $('hrJjrTitle').innerHTML = mode === 'now' ? ttl(`${half === 'am' ? '조례' : '종례'} · ${md(day)}`, todo.length ? ok : '오늘 전달할 내용 없음')
+      : ttl(`조종례 · ${md(day)}`, mode === 'old' ? `지난 기록${todo.length ? ' · ' + ok : ''}` : `미리 쓴 것 ${todo.length}줄`);
+    let html = '', foot;
+    const pvBox = () => of('개인').length ? jjrSec('🔒 개인전달', '개인', of('개인'), '', mode) : '';
+    if (mode !== 'now') {
+      html = `<button class="hr-jgo" onclick="HR.jday(0)"><span>오늘 조종례로 돌아가기</span>${mode === 'old' ? '›' : '‹'}</button>`
+        + ['조례', '종례'].filter(k => of(k).length).map(k => jjrSec(k, k, of(k), '', mode)).join('') + pvBox();
+      if (!t.length) html += `<div class="hr-box"><div class="mini" style="margin:4px 0 6px">이 날짜 조종례가 없어요</div></div>`;
+      foot = mode === 'old' ? '✓ 전달함 · – 전달 표시 안 함 · 앱은 최근 14일까지, 그 전 기록과 글 찾기는 노션 전달사항(조종례)에서'
+        : '✎로 고치기·지우기 · 그날이 되면 오늘 화면에 저절로 나와요';
+    } else {
+      if (!t.length && (dow === 0 || dow === 6)) html = '<div class="hr-box"><div class="mini" style="margin:4px 0 6px">주말이라 조종례가 없어요</div></div>';
+      else {
+        const jo = jjrSec('조례', '조례', of('조례'), '아직 없어요 · 노션에 적은 조례는 아침 07:59에 들어와요 (↻로 다시 받기)<br>그 뒤에 생긴 내용은 위 [＋ 쓰기]로 바로 넣기', mode);
+        html = half === 'am' ? jo + pvBox()
+          : jjrSec('종례', '종례', of('종례'), '아직 없어요 · 노션에 적은 종례는 오후 3시에 들어와요 (↻로 다시 받기)<br>[＋ 쓰기]로 바로 넣을 수도 있어요', mode) + jo + pvBox();
+        // 오전에 미리 써 둔 종례가 있으면 조례 아래에 보임(12시부터는 맨 위)
+        if (half === 'am' && of('종례').some(r => !isNoMsg(r[3]))) html += jjrSec('종례 (미리 쓴 것)', '종례', of('종례'), '', mode);
+      }
+      const next = ds.find(d => d > today);
+      if (next) html += `<button class="hr-jgo" onclick="HR.jday(1)"><span>${md(next)} 미리 쓴 조종례 ${jjrAll().filter(r => r[1] === next).length}줄</span>›</button>`;
+      foot = '줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요';
     }
-    $('hrView').innerHTML = html + classBoxes()
-      + '<div class="mini" style="margin:10px 12px">줄을 누르면 전달 ✓ · 전달 안 한 줄은 다음 수업일 조례로 넘어가요 · 내용은 지금처럼 노션에 적기</div>';
+    $('hrView').innerHTML = html + (mode === 'now' ? classBoxes() : '') + `<div class="mini" style="margin:10px 12px">${foot}</div>`;
+  }
+
+  // ── 49차: 앱에서 조종례 쓰기·고치기·지우기 ──
+  const isWkend = d => [0, 6].includes(new Date(d + 'T12:00:00').getDay());
+  const nextWeekday = d => { do d = addDays(d, 1); while (isWkend(d)); return d; };
+  const JF = { row: 0, date: '', kind: '조례', pick: false, back: null };   // 쓰기 창에서 고른 것
+  function jjrOp(run) {                                       // 화면에 바로 반영 + 그 사이 받은 서버 자료에도 다시 입힘
+    const o = { t: Infinity, run: run };
+    H.jOps.push(o); H.data.jjr = run(jjrAll()); render();
+    return { ok: () => { o.t = Date.now(); saveCache(); }, no: () => { H.jOps = H.jOps.filter(x => x !== o); } };
+  }
+  function openJjrNew(back) {                                 // back = 저장 못 한 글 되살리기 {date, kind, text, uid}
+    if (!H.data) return;
+    H.cardId = '';
+    const today = localYMD(), now = new Date(), min = now.getHours() * 60 + now.getMinutes();
+    const late = isWkend(today) || min >= 16 * 60 + 30;       // 16:30 뒤·주말엔 다음 평일 조례가 기본
+    JF.row = 0; JF.pick = false;
+    JF.back = back || null;
+    JF.date = back ? back.date : jjrDay() > today ? jjrDay() : late ? nextWeekday(today) : today;
+    JF.kind = back ? back.kind : JF.date === today && now.getHours() >= JJR_NOON ? '종례' : '조례';
+    JF.pick = JF.date !== today && JF.date !== nextWeekday(today);
+    $('sheet').innerHTML = `<b style="font-size:17px">조종례 쓰기</b>
+      <div class="hr-opts w3" id="hrJfD" style="margin-top:10px">
+        <button class="w" onclick="HR.jfd('${today}')" data-d="${today}">오늘 ${md(today)}</button>
+        <button class="w" onclick="HR.jfd('${nextWeekday(today)}')" data-d="${nextWeekday(today)}">${md(nextWeekday(today))}</button>
+        <button class="w" onclick="HR.jfd('')" data-d="">다른 날</button></div>
+      <input class="hr-nm" id="hrJfI" type="date" min="${today}" max="${addDays(today, 60)}" value="${JF.date}" onchange="HR.jfi(this.value)" aria-label="날짜 고르기">
+      <div class="hr-opts w3" id="hrJfK" style="margin-top:8px">${['조례', '종례', '개인'].map(k => `<button class="w" onclick="HR.jfk('${k}')" data-k="${k}">${k === '개인' ? '🔒 개인' : k}</button>`).join('')}</div>
+      <textarea id="txt" maxlength="3000" style="min-height:120px" placeholder="한 줄에 하나씩 (여러 줄 붙여 넣기 가능)">${back ? esc(back.text) : ''}</textarea>
+      <div class="mini" style="margin-top:6px">한 줄이 한 항목 · 번호는 저절로 붙어요</div>
+      <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button><button class="btn pri" onclick="HR.jsave()">저장</button></div>`;
+    paintJf();
+    openSheet();
+    setTimeout(() => { const t = $('txt'); if (t) t.focus(); }, 200);
+  }
+  function paintJf() {
+    document.querySelectorAll('#hrJfD button').forEach(b => b.classList.toggle('on', JF.pick ? !b.dataset.d : b.dataset.d === JF.date));
+    document.querySelectorAll('#hrJfK button').forEach(b => b.classList.toggle('on', b.dataset.k === JF.kind));
+    $('hrJfI').style.display = JF.pick ? '' : 'none';
+  }
+  function openJjrEdit(row) {
+    const r = jjrAll().find(x => x[0] === row); if (!r) return;
+    H.cardId = ''; JF.row = row;
+    $('sheet').innerHTML = `<b style="font-size:17px">${md(r[1])} ${r[2] === '개인' ? '개인전달' : esc(r[2])} 고치기</b>
+      <textarea id="txt" maxlength="1000">${esc(r[3])}</textarea>
+      <div class="row2">
+        <button class="btn" style="color:var(--결과진함)" onclick="HR.jdel(${row}, this)">지우기</button>
+        <button class="btn" onclick="closeSheet()">닫기</button>
+        <button class="btn pri" onclick="HR.jsave()">저장</button>
+      </div>`;
+    openSheet();
+  }
+  async function saveJjr() {
+    const raw = ($('txt').value || '').trim();
+    if (!raw) { toast('내용을 적어 주세요', [], 2500); return; }
+    if (JF.row) {
+      const row = JF.row, r = jjrAll().find(x => x[0] === row); if (!r) return;
+      const old = r[3];
+      closeSheet();
+      if (old === raw) return;
+      const put = v => list => { const x = list.find(y => y[0] === row); if (x) x[3] = v; return list; };
+      const op = jjrOp(put(raw));
+      try { await run('updateJjr', row, old, raw); op.ok(); toast('고쳤습니다', [], 2000); }
+      catch (e) { op.no(); H.data.jjr = put(old)(jjrAll()); render(); toast(`고치지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
+      return;
+    }
+    // 앞에 붙은 '1.' '2)' '-' '•' 는 떼고(화면이 번호를 붙임) 빈 줄은 버림
+    const lines = raw.split('\n').map(t => t.trim().replace(/^(?:\d{1,2}[.)](?!\d)\s*|[-•·*]\s+)/, '').trim()).filter(t => t);
+    if (!lines.length) { toast('내용을 적어 주세요', [], 2500); return; }
+    if (lines.length > 30) { toast('한 번에 30줄까지 넣을 수 있어요', [], 3000); return; }
+    if (lines.some(t => /^(ㅇㅈ|ㅈㄷ)/.test(t))) { toast('ㅇㅈ·ㅈㄷ 줄은 조종례 화면 아래 학급 일정·칠판 전달사항의 ＋로 넣어 주세요', [], 4500); return; }
+    const date = JF.date, kind = JF.kind, b = JF.back;
+    // 다시 열어 그대로 보내면 같은 번호표(두 번 저장 막기), 고쳐서 보내면 새 번호표
+    const uid = b && b.date === date && b.kind === kind && b.text === lines.join('\n') ? b.uid : newUid();
+    if (!date || date < localYMD()) { toast('오늘이나 앞날 날짜를 골라 주세요', [], 2500); return; }
+    if (isWkend(date)) { toast('주말이에요 · 평일 날짜를 골라 주세요', [], 2500); return; }
+    closeSheet();
+    H.jDay = date === localYMD() ? '' : date;                 // 넣은 날짜를 바로 보여 줌
+    const tmp = lines.map(t => [-(++K), date, kind, t, false, '앱']);
+    const op = jjrOp(list => {                                // 저장 뒤엔 진짜 줄 번호로 바뀐 tmp가 서버 줄과 겹치지 않게
+      const mine = new Set(tmp.map(x => x[0]));
+      const cur = new Map(list.filter(x => mine.has(x[0])).map(x => [x[0], x]));
+      return list.filter(x => !mine.has(x[0])).concat(tmp.map(x => cur.get(x[0]) || x));
+    });
+    try {
+      const res = await run('addJjr', { uid: uid, date: date, kind: kind, lines: lines });
+      const had = new Set(tmp.map(x => x[0]));
+      H.data.jjr = jjrAll().filter(x => !had.has(x[0]) && !res.rows.includes(x[0]));
+      tmp.forEach((x, i) => { x[0] = res.rows[i]; H.data.jjr.push(x); });
+      op.ok(); render();
+      toast(`${md(date)} ${kind === '개인' ? '개인전달' : kind} ${lines.length}줄 넣었습니다`, [], 2500);
+    } catch (e) {
+      const had = new Set(tmp.map(x => x[0]));
+      op.no(); H.data.jjr = jjrAll().filter(x => !had.has(x[0])); render();
+      toast(`저장하지 못했습니다 (인터넷 연결 확인)<br><small>${esc(e && e.message)}</small>`,
+        [['쓴 글 다시 열기', () => openJjrNew({ date: date, kind: kind, text: lines.join('\n'), uid: uid })]], 15000);
+    }
+  }
+  async function delJjr(row, btn) {
+    if (!btn.dataset.ask) { btn.dataset.ask = '1'; btn.textContent = '지울까요?'; return; }
+    const r = jjrAll().find(x => x[0] === row); closeSheet(); if (!r) return;
+    const text = r[3], op = jjrOp(list => list.filter(x => x[0] !== row));
+    try { await run('delJjr', row, text); op.ok(); toast('지웠습니다', [], 2000); }
+    catch (e) { op.no(); H.data.jjr = jjrAll().concat([r]); render(); toast(`지우지 못했습니다: ${esc(e && e.message)}`, [], 5000); }
   }
   async function toggleJjr(row) {
     const r = jjrAll().find(x => x[0] === row); if (!r) return;
@@ -1872,7 +2033,7 @@ window.HR = (function () {
 
   // ── 탭 바꾸기 ──
   function tab(t) {
-    H.tab = t; H.open = {};
+    H.tab = t; H.open = {}; H.jDay = '';
     [['today', 'Today'], ['att', 'Att'], ['jjr', 'Jjr'], ['stu', 'Stu'], ['sum', 'Sum']].forEach(([k, n]) => {
       $('hrTab' + n).classList.toggle('on', t === k);
       $('hrBar' + n).style.display = t === k ? '' : 'none';
@@ -1987,7 +2148,16 @@ window.HR = (function () {
     boardSave: saveBoard,
     boardDel: (row, btn) => delBoard(row, btn),
     // 25차
-    jjr: row => toggleJjr(row)
+    jjr: row => toggleJjr(row),
+    // 49차
+    jday: n => { if (n) moveJjr(n); else { H.jDay = ''; window.scrollTo(0, 0); render(); } },
+    jnew: () => { if ($('sheet').classList.contains('open')) hideSheet(); openJjrNew(); },
+    jedit: row => { if ($('sheet').classList.contains('open')) hideSheet(); openJjrEdit(row); },
+    jfd: d => { JF.pick = !d; if (d) JF.date = d; paintJf(); },
+    jfi: d => { JF.date = d; },
+    jfk: k => { JF.kind = k; paintJf(); },
+    jsave: saveJjr,
+    jdel: (row, btn) => delJjr(row, btn)
   };
 })();
 // 이 조각이 수업 방 코드보다 뒤에 붙었고, 마지막에 쓰던 방이 우리반이었으면 여기서 우리반 방을 엶
@@ -2097,7 +2267,7 @@ async function logout() {
 }
 
 // ───────── 1. 앱 상태(지금 무엇을 보고 있는지) ─────────
-const UI_VERSION = '48차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
+const UI_VERSION = '49차';   // Code.gs의 APP_VERSION과 같이 올립니다 (반 고르기 패널 맨 아래에 보임)
 const TYPES = ['결과','발표','칭찬','메모'];
 const ATTEND = ['결과'];   // 나이스 체크가 필요한 유형
 const S = {
