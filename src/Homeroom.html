@@ -38,6 +38,7 @@
    앱에서 쓴 줄(출처 '앱')은 ✎로 고치기·지우기. 노션 '전달사항(조종례)' 누적 기록에는 예약 작업(07:59·15:00)이 옮겨 적음.
   50차: 조례·종례·개인전달 제목 줄에 [모두 ✓](한꺼번에 전달 체크). 조종례 탭(오늘)에 늘 보이는 '등교 확인' 칸:
    안 온 학생을 골라 두고 오면 이름을 눌러 뺌. 공식 출결과 상관없고 이 휴대폰에만 저장, 날짜가 바뀌면 저절로 비워짐.
+  51차: 등교 확인 [고르기] = 자리표 모양(시트 '자리' 탭, 교탁이 아래). 자리표가 없으면 번호순.
 -->
 <div id="roomHr" style="display:none">
 <style>
@@ -192,6 +193,8 @@
   .hr-sub button.miss{background:var(--결과);color:#fff}
   .hr-sub button.miss small{color:#fff}
   .hr-sub button:disabled{opacity:.45}
+  .hr-desk{width:46%;margin:8px auto 0;padding:5px 0;border-radius:8px;background:var(--누름);text-align:center;font-size:12px;color:var(--sub)}
+  .hr-sub .nm4{font-size:12px}
   .hr-nseg{margin:8px 8px 0}
   .hr-nseg button{flex:1}
   #roomHr .srow.zero{box-shadow:inset 3px 0 0 var(--결과)}   /* 학생 명단 왼쪽 띠 = 증빙 안 낸 출결 있음 */
@@ -258,7 +261,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '50차';
+  const HR_UI = '51차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -1146,11 +1149,25 @@ window.HR = (function () {
   function openLate() {
     if (!H.data) return;
     H.cardId = '';
-    const ids = lateIds();
+    const ids = lateIds(), all = sortNo(H.data.students);
+    const btn = s => isOut(s.id) ? `<button disabled aria-label="${esc(s.name)} 결석"><small>결</small>${esc(s.name)}</button>`
+      : `<button class="${ids.includes(s.id) ? 'miss' : ''}${s.name.length > 3 ? ' nm4' : ''}" onclick="HR.lateT('${s.id}', this)"><small>${noOf(s)}</small>${esc(s.name)}</button>`;
+    // 51차: 자리표 모양 그대로(교탁이 아래 = 앞에서 바라본 모습). 자리표에 없는 학생은 교탁 아래에 따로
+    const seat = H.data.seat || [], put = new Set();
+    let grid = `<div class="hr-sub">${all.map(btn).join('')}</div>`;
+    if (seat.length) {
+      const cells = seat.map(r => r.map(n => {
+        const s = n && all.find(x => noOf(x) === n);
+        if (!s || put.has(s.id)) return '<i></i>';
+        put.add(s.id); return btn(s);
+      }).join('')).join('');
+      const rest = all.filter(s => !put.has(s.id));
+      grid = `<div class="hr-sub" style="grid-template-columns:repeat(${seat[0].length},minmax(0,1fr))">${cells}</div><div class="hr-desk">교탁</div>`
+        + (rest.length ? `<div class="mini" style="margin-top:8px">자리표에 없는 학생</div><div class="hr-sub" style="margin-top:4px">${rest.map(btn).join('')}</div>` : '');
+    }
     $('sheet').innerHTML = `<b style="font-size:17px">등교 확인 · ${md(localYMD())}</b>
       <div class="mini" id="hrLtCnt" style="margin-top:6px"></div>
-      <div class="hr-sub">${sortNo(H.data.students).map(s => isOut(s.id) ? `<button disabled><small>결석</small>${esc(s.name)}</button>`
-        : `<button class="${ids.includes(s.id) ? 'miss' : ''}" onclick="HR.lateT('${s.id}', this)"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>
+      ${grid}
       <div class="row2"><button class="btn" onclick="HR.lateClear()">모두 왔음</button><button class="btn pri" onclick="closeSheet()">닫기</button></div>`;
     paintLate();
     openSheet();
