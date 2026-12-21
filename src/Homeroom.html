@@ -1578,8 +1578,8 @@ window.HR = (function () {
   }
 
   // ── 20차: 모아보기 탭 ──
-  // 학급 일정 → 칠판 전달사항 → 제출물 상자 (22차: 모아보기 맨 위 → 25차: 조종례 탭 아래로)
-  function classBoxes() { return (SHOW_SCHED ? schedBox() : '') + boardBox() + subBox(); }
+  // 제출물 → 학급 일정 → 칠판 전달사항 상자 (25차: 조종례 탭 아래로. 50차 사용자 결정: 제출물을 등교 확인 바로 아래로)
+  function classBoxes() { return subBox() + (SHOW_SCHED ? schedBox() : '') + boardBox(); }
   function renderSum() {
     $('hrSmA').classList.toggle('on', H.sm === 'att');
     $('hrSmR').classList.toggle('on', H.sm === 'rec');
