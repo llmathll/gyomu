@@ -39,6 +39,7 @@
   50차: 조례·종례·개인전달 제목 줄에 [모두 ✓](한꺼번에 전달 체크). 조종례 탭(오늘)에 늘 보이는 '등교 확인' 칸:
    안 온 학생을 골라 두고 오면 이름을 눌러 뺌. 공식 출결과 상관없고 이 휴대폰에만 저장, 날짜가 바뀌면 저절로 비워짐.
   51차: 등교 확인 [고르기] = 자리표 모양(시트 '자리' 탭, 교탁이 아래). 자리표가 없으면 번호순.
+  52차: 연락처 이름 보호자·보호자2 → 어머니·아버지(시트 '학생' 탭 D·E열 = 어머니, F·G열 = 아버지).
 -->
 <div id="roomHr" style="display:none">
 <style>
@@ -261,7 +262,7 @@
 
 <script>
 window.HR = (function () {
-  const HR_UI = '51차';
+  const HR_UI = '52차';
   // 생일: 시트 학생 탭 L열 'yyyy-mm-dd' → '생일 10월 6일', 오늘이면 '오늘 생일'
   function birthTxt(s) {
     const m = String(s.birth || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
@@ -803,7 +804,7 @@ window.HR = (function () {
         <a href="tel:${d}">전화</a><a class="sms" href="sms:${d}">문자</a></div>`;
     };
     const c = s;
-    const telHtml = (tel(s.name, '학생', c.tel) + tel(c.g1 || '보호자', '보호자', c.g1t) + tel(c.g2 || '보호자2', '보호자2', c.g2t))
+    const telHtml = (tel(s.name, '학생', c.tel) + tel(c.g1 || '어머니', '어머니', c.g1t) + tel(c.g2 || '아버지', '아버지', c.g2t))
       || '<div class="mini">시트에 연락처가 없습니다</div>';
     const notes = H.notes.filter(r => r.id === id).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.k - a.k);
     const pts = H.pts.filter(r => r.id === id).sort((a, b) => a.date < b.date ? 1 : -1);
@@ -1130,14 +1131,14 @@ window.HR = (function () {
     return `<div class="hr-box"><h5><span>등교 확인 · ${list.length ? `아직 ${list.length}명` : '안 온 학생 없음'}</span>${list.length ? '<button onclick="HR.lateCall()">연락·출결</button>' : ''}<button onclick="HR.late()">고르기</button></h5>
       ${list.length ? `<div class="hr-late">${list.map(s => `<button onclick="HR.lateIn('${s.id}')" aria-label="${esc(s.name)} 왔음"><small>${noOf(s)}</small>${esc(s.name)}</button>`).join('')}</div>` : ''}</div>`;
   }
-  // 끝까지 안 온 학생: 학생마다 [학생]·[보호자] 전화와 [출결](지각·결석 입력 창)
+  // 끝까지 안 온 학생: 학생마다 [학생]·[어머니]·[아버지] 전화(번호 없는 쪽은 버튼 없음)와 [출결](지각·결석 입력 창)
   function openLateCall() {
     const list = lateList(); if (!list.length) return;
     H.cardId = '';
     const call = (num, label) => { const d = String(num || '').replace(/[^\d+]/g, ''); return d ? `<a href="tel:${d}">${label}</a>` : ''; };
     $('sheet').innerHTML = `<b style="font-size:17px">아직 안 온 학생 ${list.length}명</b>
-      <div class="mini" style="margin:4px 0 4px">학생·보호자 = 전화 걸기 · 출결 = 지각·결석 적기</div>
-      ${list.map(s => `<div class="hr-lc"><b><small>${noOf(s)}</small>${esc(s.name)}</b>${call(s.tel, '학생')}${call(s.g1t, '보호자')}${call(s.g2t, '보호자2')}<button onclick="HR.att('${s.id}')">출결</button></div>`).join('')}
+      <div class="mini" style="margin:4px 0 4px">학생·어머니·아버지 = 전화 걸기 · 출결 = 지각·결석 적기</div>
+      ${list.map(s => `<div class="hr-lc"><b><small>${noOf(s)}</small>${esc(s.name)}</b>${call(s.tel, '학생')}${call(s.g1t, '어머니')}${call(s.g2t, '아버지')}<button onclick="HR.att('${s.id}')">출결</button></div>`).join('')}
       <div class="row2"><button class="btn" onclick="closeSheet()">닫기</button></div>`;
     openSheet();
   }
